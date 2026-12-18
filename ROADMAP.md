@@ -81,6 +81,9 @@ Newest first.
 
 | Commit | Feature |
 | --- | --- |
+| 1042eb2 | Airlock BBS: a bulletin board to dial into, with a synthesized modem handshake |
+| 9fe9e8e | Color screen: `.ans` art in the PC's 16 colors, the `baud` reveal, color markup and the `pc` theme |
+| 8d9a2a7 | Screens with a look of their own: theme, font, line spacing, and text sized to a number of columns |
 | 3ea613a | GM panel: the upload key, in any program's panel online |
 | f4bb7ac | Editor Map: a program's screens and the ways between them |
 | b3dd20b | Packages through Cloudflare R2 for GMs with an upload key |
