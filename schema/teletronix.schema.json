@@ -908,6 +908,12 @@
                     "maximum": 2,
                     "description": "How far apart lines are, as a multiple of the text's size, from 1 (touching, so block art and box drawing join up, as on the original machines) to 2 (default: 1.25)"
                 },
+                "columns": {
+                    "type": "integer",
+                    "minimum": 20,
+                    "maximum": 132,
+                    "description": "Size the text so exactly this many characters fit across, centered, e.g. 80 for a PC's text screen, instead of by fontScale. Text is never smaller than 16px, so fewer fit on a phone, and lines wrap there as usual (default: as many as fit)"
+                },
                 "characters": {
                     "type": "object",
                     "propertyNames": {
@@ -2600,6 +2606,116 @@
                                 "description": "A pointer of your own: an image, and the pixel in it that points"
                             }
                         ]
+                    },
+                    "theme": {
+                        "description": "The color scheme on this screen, with the theme's own font and effects if it has them, e.g. for a terminal the player dials into (default: the config's)",
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "enum": [
+                                    "default",
+                                    "amber",
+                                    "green",
+                                    "white",
+                                    "vcr",
+                                    "lcd",
+                                    "paper",
+                                    "contrast-dark",
+                                    "contrast-light",
+                                    "printout"
+                                ]
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "fg": {
+                                        "type": "string",
+                                        "pattern": "^#[0-9a-fA-F]{6}$",
+                                        "description": "Text color"
+                                    },
+                                    "bg": {
+                                        "type": "string",
+                                        "pattern": "^#[0-9a-fA-F]{6}$",
+                                        "description": "Background color"
+                                    },
+                                    "alert": {
+                                        "description": "Color of text with the \"alert\" class (default: \"#ff3c00\")",
+                                        "type": "string",
+                                        "pattern": "^#[0-9a-fA-F]{6}$"
+                                    },
+                                    "shadow": {
+                                        "description": "The shadow text casts: a CRT's \"glow\", a dark \"drop\" shadow, an LCD's segments' faint \"lcd\" shadow, ink's slight \"ink\" bleed, or \"none\" (default: \"glow\")",
+                                        "type": "string",
+                                        "enum": [
+                                            "glow",
+                                            "drop",
+                                            "lcd",
+                                            "ink",
+                                            "none"
+                                        ]
+                                    },
+                                    "stripes": {
+                                        "description": "Bands of this color behind every other three lines, scrolling with the text, like green-bar printer paper (default: none)",
+                                        "type": "string",
+                                        "pattern": "^#[0-9a-fA-F]{6}$"
+                                    },
+                                    "sprockets": {
+                                        "description": "Sprocket holes down both sides, scrolling with the text, like fanfold printer paper; left out on narrow screens (default: false)",
+                                        "type": "boolean"
+                                    },
+                                    "capitals": {
+                                        "description": "Show every letter as a capital, as an LCD would, however it's written (default: false)",
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": [
+                                    "fg",
+                                    "bg"
+                                ],
+                                "additionalProperties": false,
+                                "description": "Your own colors"
+                            }
+                        ]
+                    },
+                    "font": {
+                        "description": "The typeface on this screen (default: its theme's, or the config's)",
+                        "type": "string",
+                        "enum": [
+                            "ast-premiumexec",
+                            "ibm-vga",
+                            "ibm-ega",
+                            "ibm-cga",
+                            "ibm-cga-thin",
+                            "ibm-mda",
+                            "toshiba-satellite",
+                            "departure-mono",
+                            "home-video",
+                            "digit-tech",
+                            "matrixtype",
+                            "x-typewriter",
+                            "courier-new",
+                            "consolas",
+                            "menlo",
+                            "system-mono"
+                        ]
+                    },
+                    "fontScale": {
+                        "description": "How big text is on this screen, from 0.5 to 2 (default: the config's)",
+                        "type": "number",
+                        "minimum": 0.5,
+                        "maximum": 2
+                    },
+                    "lineSpacing": {
+                        "description": "How far apart lines are on this screen, from 1 (touching) to 2 (default: the config's)",
+                        "type": "number",
+                        "minimum": 1,
+                        "maximum": 2
+                    },
+                    "columns": {
+                        "type": "integer",
+                        "minimum": 20,
+                        "maximum": 132,
+                        "description": "Size the text so exactly this many characters fit across, centered, e.g. 80 for a PC's text screen, instead of by fontScale. Text is never smaller than 16px, so fewer fit on a phone, and lines wrap there as usual (default: as many as fit)"
                     },
                     "ambience": {
                         "description": "An audio file from the program's sounds to loop in the background while this screen shows, instead of config.ambience, or false for silence",

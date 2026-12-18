@@ -11,6 +11,8 @@ export function useColumns(
     onChange: (columns: number) => void,
     /** Measure again when this changes (e.g. a new font). */
     key?: string,
+    /** The most there can be (a screen's "columns"). */
+    most = Number.POSITIVE_INFINITY,
 ) {
     // biome-ignore lint/correctness/useExhaustiveDependencies: `key` is a signal to measure again
     useLayoutEffect(() => {
@@ -38,7 +40,11 @@ export function useColumns(
                 Number.parseFloat(style.paddingLeft) -
                 Number.parseFloat(style.paddingRight);
             const charWidth = probe.getBoundingClientRect().width / PROBE_LENGTH;
-            if (charWidth > 0) onChange(Math.max(1, Math.floor(width / charWidth)));
+            if (charWidth > 0) {
+                // (a hair over, for a width that fits exactly)
+                const fit = Math.floor(width / charWidth + 0.01);
+                onChange(Math.min(most, Math.max(1, fit)));
+            }
         };
 
         measure();
@@ -51,5 +57,5 @@ export function useColumns(
             document.fonts.removeEventListener("loadingdone", measure);
             probe.remove();
         };
-    }, [ref, onChange, key]);
+    }, [ref, onChange, key, most]);
 }

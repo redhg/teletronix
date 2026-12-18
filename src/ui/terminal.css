@@ -71,6 +71,13 @@
     overflow-x: clip;
 }
 
+/* a screen a set number of columns wide ("columns"), in the middle of the window */
+:root[data-fit] .screen:not(.outgoing) {
+    width: 100%;
+    max-width: calc(var(--fit-columns) * 1ch);
+    justify-self: center;
+}
+
 .reveal-cursor {
     color: rgb(from var(--bg) r g b / 0.2);
     background: var(--fg);

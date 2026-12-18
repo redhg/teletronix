@@ -63,6 +63,17 @@ matched as written, and screen readers read it as written.
 (default 1.25). At 1, lines touch, as on the original machines, so block art (`█▓▒░`) and box
 drawing join up from line to line. (Maps and big timer digits always join up.)
 
+`config.columns` sizes the text so exactly that many characters fit across, in the middle of the
+window, e.g. 80 for a PC's text screen, instead of by `fontScale`. At least 25 lines show at once.
+Text still never gets smaller than 16px, so on a phone fewer fit, and lines wrap.
+
+A screen can have a `theme`, `font`, `fontScale`, `lineSpacing` and `columns` of its own, e.g. for
+another computer the player dials into:
+`"board": { "theme": "green", "font": "ibm-vga", "lineSpacing": 1, "columns": 80, "content": […] }`.
+Its theme brings its font and effects, if it has them. The program's look comes back on the next
+screen without one. A screen shown in a [frame](elements.md#frames) keeps the look of the screen
+around it.
+
 The easiest way to choose is the [editor](editor.md#the-editor)'s **Appearance** section: change the
 theme, font and effects and watch the program update beside you.
 

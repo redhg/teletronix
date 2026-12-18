@@ -1,19 +1,27 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import {
+    useCallback,
+    useEffect,
+    useLayoutEffect,
+    useMemo,
+    useState,
+    useSyncExternalStore,
+} from "react";
 import {
     type FontId,
     hasOwnPointer,
+    type Look,
+    lookOf,
     type Palette,
     pointerOf,
     resolveSound,
     resolveTheme,
     type Terminal,
-    type ThemeSetting,
     themeEffects,
     themeFont,
 } from "../engine/index.ts";
 import type { Remote } from "../remote/follow.ts";
 import { RemoteBadge } from "../remote/RemoteBadge.tsx";
-import { applyAppearance, loadFont } from "./appearance.ts";
+import { applyAppearance, fitText, loadFont } from "./appearance.ts";
 import { mapCharacters } from "./character-map.ts";
 import { KioskGate, useKiosk } from "./kiosk/Kiosk.tsx";
 import { PaletteContext } from "./palette-context.ts";
@@ -35,12 +43,7 @@ import { TerminalContext, useTerminalSnapshot } from "./terminal-context.ts";
 
 interface Props {
     terminal: Terminal;
-    initial: {
-        theme: ThemeSetting | undefined;
-        font: FontId;
-        fontScale: number;
-        lineSpacing: number;
-    };
+    initial: Look;
     /** Take appearance settings from the parent page (the settings panel). */
     preview: boolean;
     /** Run as a kiosk: full screen, awake, and hard to leave (see useKiosk). */
@@ -51,10 +54,16 @@ interface Props {
 
 /** Runs a program, applying its colors and font. */
 export function Player({ terminal, initial, preview, kiosk = false, remote }: Props) {
-    const [theme, setTheme] = useState(initial.theme);
-    const [font, setFont] = useState(initial.font);
-    const [fontScale, setFontScale] = useState(initial.fontScale);
-    const [lineSpacing, setLineSpacing] = useState(initial.lineSpacing);
+    const [programLook, setProgramLook] = useState(initial);
+    // the screen's own look, over the program's
+    const screenLook = useSyncExternalStore(
+        terminal.subscribe,
+        () => terminal.getSnapshot().screen?.run.screen.look,
+    );
+    const { theme, font, fontScale, lineSpacing, columns } = useMemo(
+        () => lookOf(programLook, screenLook),
+        [programLook, screenLook],
+    );
     const [sound, setSound] = useState(terminal.program.sound);
     // changes once the font has loaded, so the line length is measured again
     const [loadedFont, setLoadedFont] = useState<FontId | null>(null);
@@ -91,8 +100,13 @@ export function Player({ terminal, initial, preview, kiosk = false, remote }: Pr
     const shownScale = fontScale * (settings?.textSize ?? 1);
     const palette = useMemo(() => resolveTheme(look ?? theme), [look, theme]);
     useLayoutEffect(
-        () => applyAppearance(palette, shownFont, shownScale, lineSpacing),
-        [palette, shownFont, shownScale, lineSpacing],
+        () => applyAppearance(palette, shownFont, shownScale, lineSpacing, columns),
+        [palette, shownFont, shownScale, lineSpacing, columns],
+    );
+    const textSize = settings?.textSize ?? 1;
+    useLayoutEffect(
+        () => (columns ? fitText(columns, shownFont, lineSpacing, textSize) : undefined),
+        [columns, shownFont, lineSpacing, textSize],
     );
     useEffect(() => {
         if (!settings) return;
@@ -128,6 +142,13 @@ export function Player({ terminal, initial, preview, kiosk = false, remote }: Pr
         };
     }, [shownFont]);
 
+    // the fonts other screens will want, so they're there by then
+    useEffect(() => {
+        for (const { look } of terminal.program.screens.values()) {
+            if (look) void loadFont(lookOf(programLook, look).font).catch(() => {});
+        }
+    }, [terminal, programLook]);
+
     // characters the program shows as others, wherever they're drawn
     useEffect(() => mapCharacters(document.body, terminal.program.characters ?? {}), [terminal]);
 
@@ -149,10 +170,8 @@ export function Player({ terminal, initial, preview, kiosk = false, remote }: Pr
             if (!isPreviewMessage(event) || event.source !== window.parent) return;
             if (event.data.type !== "teletronix:appearance") return;
             const { settings } = event.data;
-            setTheme(settings.theme);
-            setFont(settings.font);
-            setFontScale(settings.fontScale);
-            setLineSpacing(settings.lineSpacing);
+            const { theme, font, fontScale, lineSpacing } = settings;
+            setProgramLook((was) => ({ ...was, theme, font, fontScale, lineSpacing }));
             terminal.setEffects(settings.effects, themeEffects(settings.theme));
             setSound(resolveSound(settings.sound));
         };
@@ -169,7 +188,8 @@ export function Player({ terminal, initial, preview, kiosk = false, remote }: Pr
                             {started ? (
                                 <>
                                     <TerminalView
-                                        layoutKey={`${shownFont}:${loadedFont}:${shownScale}:${lineSpacing}`}
+                                        layoutKey={`${shownFont}:${loadedFont}:${shownScale}:${lineSpacing}:${columns}`}
+                                        columns={columns}
                                     />
                                     {remote && <RemoteBadge remote={remote} />}
                                 </>

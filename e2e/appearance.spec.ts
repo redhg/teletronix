@@ -36,6 +36,61 @@ test.describe("the player", () => {
         expect(style.background).toBe("rgb(8, 4, 0)");
     });
 
+    test("gives a screen a look of its own, and the program's back after", async ({
+        page,
+        player,
+    }) => {
+        await page.setViewportSize({ width: 1600, height: 900 });
+        await player.open({
+            config: { name: "Looks", start: "home", theme: "amber" },
+            screens: {
+                home: { content: [{ type: "link", text: "DIAL", action: { screen: "board" } }] },
+                board: {
+                    theme: "white",
+                    font: "ibm-vga",
+                    lineSpacing: 1,
+                    columns: 80,
+                    content: [
+                        "#".repeat(81),
+                        { type: "link", text: "BACK", action: { screen: "home" } },
+                    ],
+                },
+            },
+        });
+        const before = await styles(page);
+        await player.link("DIAL").click();
+        await expect(player.link("BACK")).toBeVisible();
+        const board = await styles(page);
+        expect(board.fg).toBe("#dadada");
+        expect(board.fontFamily).toContain("ibm-vga");
+        // 80 characters fit, in the middle, and the 81st wraps
+        const box = await player.screen.boundingBox();
+        expect(box?.width).toBeCloseTo(80 * 18, 0);
+        expect(box?.x).toBeCloseTo((1600 - 80 * 18) / 2, 0);
+        await expect.poll(() => player.text()).toContain(`${"#".repeat(80)}\n#`);
+        await player.link("BACK").click();
+        await expect(player.link("DIAL")).toBeVisible();
+        expect(await styles(page)).toEqual(before);
+    });
+
+    test("keeps a screen's own look as it fades out", async ({ page, player }) => {
+        await page.emulateMedia({ reducedMotion: "no-preference" });
+        await player.open({
+            config: { name: "Looks", start: "home", theme: "amber", reveal: "instant" },
+            screens: {
+                home: { content: [{ type: "link", text: "DIAL", action: { screen: "board" } }] },
+                board: {
+                    theme: "white",
+                    transition: { type: "fade", duration: 3000 },
+                    content: ["CONNECTED"],
+                },
+            },
+        });
+        await player.link("DIAL").click();
+        await expect(player.screen).toHaveCSS("color", "rgb(218, 218, 218)");
+        await expect(player.outgoing).toHaveCSS("color", "rgb(224, 125, 11)");
+    });
+
     test("uses the program's own colors", async ({ page, player }) => {
         await player.open(
             withConfig({ theme: { fg: "#33ff66", bg: "#001100", alert: "#ffff00" } }),

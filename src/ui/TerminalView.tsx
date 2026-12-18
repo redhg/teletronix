@@ -29,9 +29,11 @@ const PRESS_TARGETS = "button, a";
 interface Props {
     /** Changes when something that affects the line length changes (e.g. the font). */
     layoutKey?: string;
+    /** The most characters per line (a screen's "columns") */
+    columns?: number;
 }
 
-export function TerminalView({ layoutKey }: Props) {
+export function TerminalView({ layoutKey, columns: most }: Props) {
     const terminal = useTerminal();
     const { screen, outgoing, interstitial, dialog, view, paused, effects } = useTerminalSnapshot();
     const ref = useRef<HTMLElement>(null);
@@ -65,7 +67,7 @@ export function TerminalView({ layoutKey }: Props) {
         root.setProperty("--header-lines", String(header?.length ?? 0));
         root.setProperty("--footer-lines", String(footer?.length ?? 0));
     }, [header, footer]);
-    useColumns(ref, setColumns, layoutKey);
+    useColumns(ref, setColumns, layoutKey, most);
 
     // start once the column count is known, so the first screen wraps correctly
     useLayoutEffect(() => {

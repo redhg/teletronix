@@ -68,12 +68,15 @@ export {
     type Crumb,
     type Dialog,
     hasOwnPointer,
+    type Look,
+    lookOf,
     type ParseError,
     type ParseResult,
     type Program,
     parseProgram,
     pointerOf,
     type Screen,
+    type ScreenLook,
     trailTo,
 } from "./schema/program.ts";
 export {

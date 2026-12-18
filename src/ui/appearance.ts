@@ -22,6 +22,7 @@ import {
     type Palette,
     type TextShadow,
 } from "../engine/index.ts";
+import { fitColumns } from "./fit.ts";
 
 // Fonts from The Ultimate Oldschool PC Font Pack by VileR (https://int10h.org/oldschool-pc-fonts/,
 // CC BY-SA 4.0), Departure Mono by Helena Zhang (SIL OFL 1.1), and Home Video, Digit Tech,
@@ -121,6 +122,7 @@ export function applyAppearance(
     font: FontId,
     fontScale = DEFAULT_FONT_SCALE,
     lineSpacing = 1.25,
+    columns?: number,
 ): void {
     const root = document.documentElement.style;
     root.setProperty("--fg", palette.fg);
@@ -162,8 +164,64 @@ export function applyAppearance(
     );
     root.setProperty("--font-scale", String(fontScale));
     root.setProperty("--line-spacing", String(lineSpacing));
+    if (columns) root.setProperty("--fit-columns", String(columns));
+    else root.removeProperty("--fit-columns");
+    if (columns) document.documentElement.dataset.fit = "";
+    else delete document.documentElement.dataset.fit;
     // pixel fonts stay sharp without smoothing; outline fonts need it
     root.setProperty("--font-smoothing", isSmoothFont(font) ? "auto" : "none");
+}
+
+/**
+ * Sizes the text so `columns` characters fit across the window (see fit.ts), and keeps it
+ * so as the window changes. Returns a function that stops, and puts the usual size back.
+ */
+export function fitText(
+    columns: number,
+    font: FontId,
+    lineSpacing: number,
+    textSize: number,
+): () => void {
+    const root = document.documentElement;
+    const resize = () => {
+        const size = fitColumns({
+            columns,
+            width: root.clientWidth,
+            height: window.innerHeight,
+            advance: advanceOf(font),
+            pixelHeight: FONTS[font].pixelHeight,
+            ratio: window.devicePixelRatio || 1,
+            lineSpacing,
+            textSize,
+        });
+        if (size) {
+            root.style.setProperty("--font-size", `${size.fontSize}px`);
+            root.style.setProperty("--line-height", `${size.lineHeight}px`);
+        } else {
+            root.style.removeProperty("--font-size");
+            root.style.removeProperty("--line-height");
+        }
+    };
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(root);
+    window.addEventListener("resize", resize);
+    document.fonts.addEventListener("loadingdone", resize);
+    return () => {
+        observer.disconnect();
+        window.removeEventListener("resize", resize);
+        document.fonts.removeEventListener("loadingdone", resize);
+        root.style.removeProperty("--font-size");
+        root.style.removeProperty("--line-height");
+    };
+}
+
+/** How wide a character is, as a multiple of the text's size. */
+function advanceOf(font: FontId): number {
+    const context = document.createElement("canvas").getContext("2d");
+    if (!context) return 0.6;
+    context.font = `1000px ${fontStack(font)}`;
+    return context.measureText("0").width / 1000 || 0.6;
 }
 
 /**

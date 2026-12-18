@@ -106,6 +106,20 @@ export const LineSpacingSchema = z
             "block art and box drawing join up, as on the original machines) to 2 (default: 1.25)",
     });
 
+/** The fewest and most columns a screen can ask to fit. */
+const COLUMN_RANGE = [20, 132] as const;
+
+export const FitColumnsSchema = z
+    .int()
+    .min(COLUMN_RANGE[0])
+    .max(COLUMN_RANGE[1])
+    .meta({
+        description:
+            "Size the text so exactly this many characters fit across, centered, e.g. 80 for a " +
+            "PC's text screen, instead of by fontScale. Text is never smaller than 16px, so " +
+            "fewer fit on a phone, and lines wrap there as usual (default: as many as fit)",
+    });
+
 // ─── Characters ──────────────────────────────────────────────────────────────
 
 /** One character (a code point): a letter, a symbol, a box line. */

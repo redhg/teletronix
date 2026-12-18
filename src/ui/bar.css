@@ -72,3 +72,8 @@
         padding-inline: var(--line-height);
     }
 }
+
+/* over a screen a set number of columns wide, in the middle with it */
+:root[data-fit] .bar-line {
+    padding-inline: max(var(--line-height), (100% - var(--fit-columns) * 1ch) / 2);
+}

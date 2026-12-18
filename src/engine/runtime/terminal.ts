@@ -2,6 +2,7 @@ import { ownClock } from "../../modules/timer/definition.ts";
 import type { Random } from "../random.ts";
 import type { Reveal } from "../reveal/index.ts";
 import { resolveTransition, type TransitionSpec } from "../reveal/index.ts";
+import { themeEffects } from "../schema/appearance.ts";
 import type { Action, ActionCase, View } from "../schema/common.ts";
 import { type Dialog, DialogSchema, dialogAction } from "../schema/dialog.ts";
 import { type EffectsSetting, type ResolvedEffects, resolveEffects } from "../schema/effects.ts";
@@ -777,7 +778,10 @@ export class Terminal {
         if (columns === this.columns || columns < 1) return;
         this.columns = columns;
         this.run?.setColumns(columns);
-        this.outgoing?.setColumns(columns);
+        // (one leaving with a look of its own keeps its lines as they were)
+        if (this.outgoing?.screen.look === this.run?.screen.look) {
+            this.outgoing?.setColumns(columns);
+        }
     }
 
     /** Stops all timers. The terminal can't be used afterwards. */
@@ -910,9 +914,12 @@ export class Terminal {
         let effects = this.effects.get(screenId);
         if (!effects) {
             const screen = this.program.screens.get(screenId);
+            // (a screen's own theme stands in for the program's, over its effects)
+            const theme = screen?.look?.theme;
             effects = resolveEffects(
-                this.themeEffects,
+                theme === undefined ? this.themeEffects : undefined,
                 this.configEffects,
+                themeEffects(theme),
                 screen?.effects,
                 this.remoteEffects,
             );

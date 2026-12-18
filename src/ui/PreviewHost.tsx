@@ -99,6 +99,7 @@ export function PreviewHost({ create, files }: Props) {
                 font: program.font,
                 fontScale: program.fontScale,
                 lineSpacing: program.lineSpacing,
+                ...(program.columns ? { columns: program.columns } : {}),
             }}
             preview
         />

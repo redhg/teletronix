@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createTestTerminal } from "../runtime/test-helpers.ts";
 import { resolveTheme, THEMES } from "./appearance.ts";
-import { parseProgram } from "./program.ts";
+import { lookOf, parseProgram } from "./program.ts";
 
 const parse = (config: object) =>
     parseProgram({ config: { name: "Test", ...config }, screens: { home: { content: ["x"] } } });
@@ -82,5 +82,49 @@ describe("Terminal.setEffects", () => {
         });
         terminal.setEffects(undefined, THEMES.paper.effects);
         expect(Object.keys(terminal.getSnapshot().effects)).toEqual(["vignette"]);
+    });
+
+    it("lays a screen's own look over the program's", () => {
+        const result = parseProgram({
+            config: { name: "Test", theme: "amber", font: "ibm-mda" },
+            screens: {
+                home: { content: ["x"] },
+                tape: { theme: "vcr", columns: 40, content: ["x"] },
+                typed: { theme: "vcr", font: "ibm-vga", lineSpacing: 1, content: ["x"] },
+            },
+        });
+        if (!result.ok) throw new Error(JSON.stringify(result.errors));
+        const { program } = result;
+        const base = {
+            theme: program.theme,
+            font: program.font,
+            fontScale: 0.75,
+            lineSpacing: 1.25,
+        };
+        expect(lookOf(base, program.screens.get("home")?.look)).toBe(base);
+        expect(lookOf(base, program.screens.get("tape")?.look)).toEqual({
+            ...base,
+            theme: "vcr",
+            font: "home-video",
+            columns: 40,
+        });
+        expect(lookOf(base, program.screens.get("typed")?.look)).toMatchObject({
+            font: "ibm-vga",
+            lineSpacing: 1,
+        });
+    });
+
+    it("uses a screen's theme's effects there, instead of the program's theme's", () => {
+        const { terminal } = createTestTerminal({
+            config: { name: "Test", theme: "vcr" },
+            screens: { home: { content: ["x"] }, page: { theme: "paper", content: ["x"] } },
+        });
+        terminal.start();
+        expect(terminal.getSnapshot().effects.static).toBeDefined();
+        terminal.navigate("page");
+        const { effects } = terminal.getSnapshot();
+        expect(effects.static).toBeUndefined();
+        expect(effects.scanlines).toBeUndefined();
+        expect(effects.vignette).toBeDefined();
     });
 });

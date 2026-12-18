@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import type { Root } from "react-dom/client";
-import { type Program, Terminal } from "../engine/index.ts";
+import { type Look, lookOf, type Program, resolveTheme, Terminal } from "../engine/index.ts";
 import { rememberProgram } from "../last-program.ts";
 import { acceptPackages, choosePackage } from "../package/open.ts";
 import { cleanJoinCode } from "../remote/codes.ts";
@@ -76,10 +76,25 @@ export async function startPlayer(root: Root, params: URLSearchParams): Promise<
     const { program } = result;
     rememberProgram(location.search);
     document.title = program.config.name;
-    applyAppearance(program.palette, program.font, program.fontScale, program.lineSpacing);
+    const look: Look = {
+        ...(program.theme === undefined ? {} : { theme: program.theme }),
+        font: program.font,
+        fontScale: program.fontScale,
+        lineSpacing: program.lineSpacing,
+        ...(program.columns ? { columns: program.columns } : {}),
+    };
+    // (the first screen's, which can have its own)
+    const first = lookOf(look, program.screens.get(screenInHash() ?? program.start)?.look);
+    applyAppearance(
+        resolveTheme(first.theme),
+        first.font,
+        first.fontScale,
+        first.lineSpacing,
+        first.columns,
+    );
     // wait briefly for the font, so the first measurement of the line length is right
     await Promise.race([
-        loadFont(program.font).catch(() => undefined),
+        loadFont(first.font).catch(() => undefined),
         new Promise((resolve) => setTimeout(resolve, FONT_TIMEOUT)),
     ]);
 
@@ -107,12 +122,7 @@ export async function startPlayer(root: Root, params: URLSearchParams): Promise<
         <StrictMode>
             <Player
                 terminal={terminal}
-                initial={{
-                    theme: program.theme,
-                    font: program.font,
-                    fontScale: program.fontScale,
-                    lineSpacing: program.lineSpacing,
-                }}
+                initial={look}
                 preview={false}
                 kiosk={params.has("kiosk")}
                 remote={remote}

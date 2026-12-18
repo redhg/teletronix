@@ -6,6 +6,7 @@ import {
     DEFAULT_FONT,
     DEFAULT_FONT_SCALE,
     DEFAULT_LINE_SPACING,
+    FitColumnsSchema,
     type FontId,
     FontScaleSchema,
     FontSchema,
@@ -127,6 +128,22 @@ export const ScreenSchema = z
                 "The mouse pointer on this screen, e.g. a crosshair on a targeting " +
                 "screen (default: the config's)",
         }),
+        theme: ThemeSchema.optional().meta({
+            description:
+                "The color scheme on this screen, with the theme's own font and effects if it " +
+                "has them, e.g. for a terminal the player dials into (default: the config's)",
+        }),
+        font: FontSchema.optional().meta({
+            description: "The typeface on this screen (default: its theme's, or the config's)",
+        }),
+        fontScale: FontScaleSchema.optional().meta({
+            description: "How big text is on this screen, from 0.5 to 2 (default: the config's)",
+        }),
+        lineSpacing: LineSpacingSchema.optional().meta({
+            description:
+                "How far apart lines are on this screen, from 1 (touching) to 2 (default: the config's)",
+        }),
+        columns: FitColumnsSchema.optional(),
         ambience: z
             .union([SoundNameSchema, z.literal(false)])
             .optional()
@@ -212,6 +229,7 @@ export const ConfigSchema = z
         font: FontSchema.optional(),
         fontScale: FontScaleSchema.optional(),
         lineSpacing: LineSpacingSchema.optional(),
+        columns: FitColumnsSchema.optional(),
         characters: CharactersSchema.optional(),
         pointer: PointerSchema.optional(),
         effects: EffectsSchema.optional(),
@@ -329,7 +347,31 @@ export interface Screen {
     ambience?: string | false;
     /** The mouse pointer while it shows (default: the program's) */
     pointer?: PointerSetting;
+    /** What it changes of the program's look while it shows */
+    look?: ScreenLook;
     content: Element[];
+}
+
+/** How a program looks: its colors, and its text's font and size. */
+export interface Look {
+    /** The theme as written */
+    theme?: ThemeSetting;
+    font: FontId;
+    /** How much bigger (or smaller) than usual text is */
+    fontScale: number;
+    /** How far apart lines are, as a multiple of the text's size */
+    lineSpacing: number;
+    /** Size the text so this many characters fit across, instead of by fontScale */
+    columns?: number;
+}
+
+export type ScreenLook = Partial<Look>;
+
+/** A program's look with a screen's own laid over it: its theme brings its font, if it has one. */
+export function lookOf(look: Look, screen: ScreenLook | undefined): Look {
+    if (!screen) return look;
+    const font = screen.font ?? themeFont(screen.theme) ?? look.font;
+    return { ...look, ...screen, font };
 }
 
 export interface Program {
@@ -356,6 +398,8 @@ export interface Program {
     fontScale: number;
     /** How far apart lines are, as a multiple of the text's size */
     lineSpacing: number;
+    /** Size the text so this many characters fit across, instead of by fontScale */
+    columns?: number;
     /** The mouse pointer, unless a screen has its own */
     pointer?: PointerSetting;
     /** Characters shown as others (see CharactersSchema) */
@@ -426,6 +470,7 @@ function normalize(
         font,
         fontScale,
         lineSpacing,
+        columns,
         characters,
         pointer,
         variables,
@@ -469,6 +514,13 @@ function normalize(
         const { sound, title, parent, ambience: screenAmbience, pointer: screenPointer } = screen;
         const header = screen.header ?? preset?.header;
         const footer = screen.footer ?? preset?.footer;
+        const look: ScreenLook = {
+            ...(screen.theme === undefined ? {} : { theme: screen.theme }),
+            ...(screen.font === undefined ? {} : { font: screen.font }),
+            ...(screen.fontScale === undefined ? {} : { fontScale: screen.fontScale }),
+            ...(screen.lineSpacing === undefined ? {} : { lineSpacing: screen.lineSpacing }),
+            ...(screen.columns === undefined ? {} : { columns: screen.columns }),
+        };
         const rules = [...(screen.next ?? []), ...(preset?.next ? [preset.next] : [])];
         const next = rules.length > 0 ? rules : undefined;
         screens.set(id, {
@@ -487,6 +539,7 @@ function normalize(
             sound,
             ...(screenAmbience === undefined ? {} : { ambience: screenAmbience }),
             ...(screenPointer === undefined ? {} : { pointer: screenPointer }),
+            ...(Object.keys(look).length > 0 ? { look } : {}),
             content,
         });
     }
@@ -520,6 +573,7 @@ function normalize(
         font: font ?? themeFont(theme) ?? DEFAULT_FONT,
         fontScale: fontScale ?? DEFAULT_FONT_SCALE,
         lineSpacing: lineSpacing ?? DEFAULT_LINE_SPACING,
+        ...(columns === undefined ? {} : { columns }),
         ...(characters && Object.keys(characters).length > 0 ? { characters } : {}),
         ...(pointer === undefined ? {} : { pointer }),
         screens,
