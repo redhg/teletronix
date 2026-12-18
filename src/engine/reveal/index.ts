@@ -14,6 +14,7 @@ export type { Frame, Reveal, Segment, SegmentKind } from "./types.ts";
 export type RevealSpec =
     | { type: "teletype"; speed: number }
     | { type: "glitch"; duration: number }
+    | { type: "baud"; rate: number }
     | { type: "instant" };
 
 export interface ResolvedReveal {
@@ -68,10 +69,15 @@ export function createReveal(text: string, spec: RevealSpec, random?: Random): R
             return createTeletype(text, spec);
         case "glitch":
             return createGlitchReveal(text, { duration: spec.duration, random });
+        case "baud":
+            return createTeletype(text, { speed: baudTime(1, spec.rate) });
         case "instant":
             return createInstantReveal(text);
     }
 }
+
+/** Milliseconds a modem takes to send this many bytes: each is ten bits, with its framing. */
+export const baudTime = (bytes: number, rate: number) => (bytes * 10_000) / rate;
 
 function fillOptions(option: RevealOption, defaults: Defaults): RevealSpec {
     switch (option.type) {
@@ -79,6 +85,8 @@ function fillOptions(option: RevealOption, defaults: Defaults): RevealSpec {
             return { ...defaults.teletype, ...definedOnly(option), type: "teletype" };
         case "glitch":
             return { ...defaults.glitch, ...definedOnly(option), type: "glitch" };
+        case "baud":
+            return option;
         case "instant":
             return { type: "instant" };
     }

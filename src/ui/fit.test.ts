@@ -28,6 +28,11 @@ describe("fitting columns", () => {
         expect(25 * (fit?.lineHeight ?? 999)).toBeLessThanOrEqual(600);
     });
 
+    it("fits them all on a phone on its side, with fewer lines", () => {
+        const fit = fitColumns({ ...VGA, width: 844, height: 390, ratio: 3 });
+        expect(fit).toEqual({ fontSize: 16, lineHeight: 16 });
+    });
+
     it("doesn't shrink text past reading on a phone", () => {
         expect(fitColumns({ ...VGA, width: 375, height: 700, ratio: 3 })).toBeNull();
     });

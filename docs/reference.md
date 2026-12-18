@@ -11,11 +11,11 @@ autocomplete in your editor, point `$schema` at
 - **Presets:** [Preset](#preset), [Boot](#boot), [Boot memory test](#boot-memory-test), [Shutdown](#shutdown), [Error](#error), [Crash](#crash), [Hex editor](#hex-editor), [Login](#login), [Decrypt](#decrypt), [Countdown](#countdown), [Transmission](#transmission), [Modem](#modem), [Inbox](#inbox), [Inbox message](#inbox-message), [Inbox labels](#inbox-labels), [Directory](#directory), [Directory entry](#directory-entry), [Shell](#shell)
 - **Bars:** [Bar](#bar), [Bar line](#bar-line), [Bar line slots](#bar-line-slots), [Bar slot](#bar-slot), [Bar link](#bar-link), [Bar breadcrumb](#bar-breadcrumb), [Bar sound toggle](#bar-sound-toggle)
 - **Variables:** [Variables](#variables), [Condition](#condition), [Variable tests](#variable-tests), [Comparison](#comparison), [All](#all), [Any](#any), [Not](#not), [Set](#set), [Add](#add), [Random](#random), [Pick](#pick), [Timers](#timers), [Timer](#timer)
-- **Elements:** [Content](#content), [Text](#text), [Link](#link), [Menu](#menu), [Menu item](#menu-item), [Toggle](#toggle), [Choice](#choice), [Choice markers](#choice-markers), [Prompt](#prompt), [Prompt command](#prompt-command), [Login element](#login-element), [Shell element](#shell-element), [Shell command](#shell-command), [Shell folder](#shell-folder), [Shell file](#shell-file), [Shell program](#shell-program), [Shell folder settings](#shell-folder-settings), [Login account](#login-account), [Number](#number), [Number rule](#number-rule), [Timer element](#timer-element), [Bitmap](#bitmap), [Video](#video), [Mosaic](#mosaic), [Mosaic tile](#mosaic-tile), [Mosaic overlay](#mosaic-overlay), [Blend](#blend), [Blend with a color](#blend-with-a-color), [Image reveal](#image-reveal), [Image reveal options](#image-reveal-options), [ASCII image](#ascii-image), [Progress](#progress), [Progress outcome](#progress-outcome), [Delayed action](#delayed-action), [Progress interrupt](#progress-interrupt), [Hex dump](#hex-dump), [Hex dump highlight](#hex-dump-highlight), [Byte range](#byte-range), [Hex dump exit](#hex-dump-exit), [Decrypt element](#decrypt-element), [Log](#log), [Star map](#star-map), [Star map marker](#star-map-marker), [Star map route](#star-map-route), [Conversation](#conversation), [Conversation part](#conversation-part), [Conversation reply](#conversation-reply), [Spinner](#spinner), [Spinner interrupt](#spinner-interrupt), [Counter](#counter), [Checklist](#checklist), [Checklist item](#checklist-item), [Checklist item options](#checklist-item-options), [Power off](#power-off), [Crash element](#crash-element), [Visual](#visual), [Visual level](#visual-level), [Slider](#slider), [Slider rule](#slider-rule), [Meter](#meter), [Meter range](#meter-range), [Table](#table), [Table column](#table-column), [Section](#section), [Section markers](#section-markers), [Columns](#columns), [Carousel](#carousel), [Frames](#frames), [Frame](#frame), [Tree](#tree), [Tree item](#tree-item), [Tree markers](#tree-markers), [Pause](#pause), [Rule](#rule), [Breadcrumb](#breadcrumb), [Buttons](#buttons), [Button](#button)
+- **Elements:** [Content](#content), [Text](#text), [Link](#link), [Menu](#menu), [Menu item](#menu-item), [Toggle](#toggle), [Choice](#choice), [Choice markers](#choice-markers), [Prompt](#prompt), [Prompt command](#prompt-command), [Login element](#login-element), [Shell element](#shell-element), [Shell command](#shell-command), [Shell folder](#shell-folder), [Shell file](#shell-file), [Shell program](#shell-program), [Shell folder settings](#shell-folder-settings), [Login account](#login-account), [Number](#number), [Number rule](#number-rule), [Timer element](#timer-element), [Bitmap](#bitmap), [Video](#video), [Mosaic](#mosaic), [Mosaic tile](#mosaic-tile), [Mosaic overlay](#mosaic-overlay), [Blend](#blend), [Blend with a color](#blend-with-a-color), [Image reveal](#image-reveal), [Image reveal options](#image-reveal-options), [ANSI art](#ansi-art), [ASCII image](#ascii-image), [Progress](#progress), [Progress outcome](#progress-outcome), [Delayed action](#delayed-action), [Progress interrupt](#progress-interrupt), [Hex dump](#hex-dump), [Hex dump highlight](#hex-dump-highlight), [Byte range](#byte-range), [Hex dump exit](#hex-dump-exit), [Decrypt element](#decrypt-element), [Log](#log), [Star map](#star-map), [Star map marker](#star-map-marker), [Star map route](#star-map-route), [Conversation](#conversation), [Conversation part](#conversation-part), [Conversation reply](#conversation-reply), [Spinner](#spinner), [Spinner interrupt](#spinner-interrupt), [Counter](#counter), [Checklist](#checklist), [Checklist item](#checklist-item), [Checklist item options](#checklist-item-options), [Power off](#power-off), [Crash element](#crash-element), [Visual](#visual), [Visual level](#visual-level), [Slider](#slider), [Slider rule](#slider-rule), [Meter](#meter), [Meter range](#meter-range), [Table](#table), [Table column](#table-column), [Section](#section), [Section markers](#section-markers), [Columns](#columns), [Carousel](#carousel), [Frames](#frames), [Frame](#frame), [Tree](#tree), [Tree item](#tree-item), [Tree markers](#tree-markers), [Pause](#pause), [Rule](#rule), [Breadcrumb](#breadcrumb), [Buttons](#buttons), [Button](#button)
 - **Dialogs:** [Alert](#alert), [Confirm](#confirm), [Confirm button](#confirm-button), [Cancel button](#cancel-button)
 - **Appearance:** [Theme](#theme), [Custom theme](#custom-theme), [Sound](#sound), [Sound options](#sound-options), [Sound recipe](#sound-recipe), [Audio file](#audio-file), [Pointer image](#pointer-image), [Sound voices](#sound-voices), [Key click voice](#key-click-voice), [Glitch voice](#glitch-voice), [Static burst voice](#static-burst-voice), [Static hiss voice](#static-hiss-voice), [Select voice](#select-voice), [Slider tick voice](#slider-tick-voice), [Dialog voice](#dialog-voice), [Alert voice](#alert-voice), [Error voice](#error-voice), [CRT hum voice](#crt-hum-voice)
 - **Effects:** [Effects](#effects), [Scanlines](#scanlines), [Static](#static), [Bloom](#bloom), [Vignette](#vignette), [Flicker](#flicker), [Fringe](#fringe)
-- **Shared types:** [Action](#action), [Action case](#action-case), [View](#view), [View options](#view-options), [Mosaic view](#mosaic-view), [Reveal](#reveal), [Teletype reveal](#teletype-reveal), [Glitch reveal](#glitch-reveal), [Instant reveal](#instant-reveal), [Transition](#transition), [No transition](#no-transition), [Glitch transition](#glitch-transition), [Fade transition](#fade-transition), [Static transition](#static-transition)
+- **Shared types:** [Action](#action), [Action case](#action-case), [View](#view), [View options](#view-options), [Mosaic view](#mosaic-view), [Reveal](#reveal), [Teletype reveal](#teletype-reveal), [Glitch reveal](#glitch-reveal), [Baud reveal](#baud-reveal), [Instant reveal](#instant-reveal), [Transition](#transition), [No transition](#no-transition), [Glitch transition](#glitch-transition), [Fade transition](#fade-transition), [Static transition](#static-transition)
 
 ## Program
 
@@ -55,7 +55,7 @@ Settings for the whole program. `reveal`, `transition`, `effects` and `autoscrol
 | `variables` | [Variables](#variables) |  | The program's variables and their starting values: true or false, a number, or text. Actions change them with `set`, toggles, sliders and prompts can be bound to them, `if` tests them, and text shows them as "{name}". They reset when the page reloads. |
 | `timers` | [Timers](#timers) |  | The program's timers, by name: clocks that keep running from screen to screen, such as a self-destruct countdown |
 | `skipKeys` | string[] | ["Escape"] | Keys that finish revealing the screen at once, like a click, when the program doesn't use them for anything else: key names like "Escape" or "Space", or [] for none. In kiosk mode, Esc also leaves full screen, so try ["Space"] |
-| `theme` | [Theme](#theme) | `"default"` | The color scheme: "default" (pale blue on black), "amber", "green" or "white"; a look of its own, with a font and effects: "vcr" (a VCR's blue menu), "lcd" (an LCD's segments), "paper" (typed) or "printout" (dot matrix, on green-bar paper); "contrast-dark" or "contrast-light", for legibility; or your own colors |
+| `theme` | [Theme](#theme) | `"default"` | The color scheme: "default" (pale blue on black), "amber", "green" or "white"; a look of its own, with a font and effects: "pc" (a PC's text screen, gray on black), "vcr" (a VCR's blue menu), "lcd" (an LCD's segments), "paper" (typed) or "printout" (dot matrix, on green-bar paper); "contrast-dark" or "contrast-light", for legibility; or your own colors |
 | `font` | `"ast-premiumexec"` \| `"ibm-vga"` \| `"ibm-ega"` \| `"ibm-cga"` \| `"ibm-cga-thin"` \| `"ibm-mda"` \| `"toshiba-satellite"` \| `"departure-mono"` \| `"home-video"` \| `"digit-tech"` \| `"matrixtype"` \| `"x-typewriter"` \| `"courier-new"` \| `"consolas"` \| `"menlo"` \| `"system-mono"` | the theme's, or "departure-mono" | The typeface: a period PC font; a VCR's ("home-video"), an LCD's segments ("digit-tech"), a dot-matrix printer's ("matrixtype") or a typewriter's ("x-typewriter"); or one installed on the player's computer ("courier-new", "consolas" on Windows, "menlo" on macOS; the browser's own monospace font where it isn't) |
 | `fontScale` | number, 0.5–2 | `0.75` | How big text is, from 0.5 (half the usual size) to 2 (twice). A pixel font still snaps to whole multiples of its pixels, so it grows in steps |
 | `lineSpacing` | number, 1–2 | `1.25` | How far apart lines are, as a multiple of the text's size, from 1 (touching, so block art and box drawing join up, as on the original machines) to 2 |
@@ -697,6 +697,7 @@ One of:
 - [Table](#table)
 - [Choice](#choice)
 - [Menu](#menu)
+- [ANSI art](#ansi-art)
 - [ASCII image](#ascii-image)
 - [Checklist](#checklist)
 - [Counter](#counter)
@@ -1164,6 +1165,23 @@ An image's reveal, with its speed
 |---|---|---|---|
 | `type` | `"pixelate"` \| `"raster"` \| `"dissolve"` \| `"depth"` \| `"glitch"` \| `"instant"` | **required** | How the image appears: "pixelate" (blocky to sharp), "raster" (line by line from the top, like a transmission), "dissolve" (in random specks), "depth" (from 1-bit to full color), "glitch" (jumping slices that settle) or "instant" |
 | `duration` | number, > 0 | 1650 for pixelate, 2500 raster, 1500 dissolve and depth, 1000 glitch | Milliseconds it takes |
+
+<a id="ansi-art"></a>
+
+### ANSI art (`"type": "ansi"`)
+
+Text-mode art from an .ans file, as bulletin boards had: the PC's characters in its 16 colors, whatever the theme. With the "baud" reveal it paints in as it would over a modem. On a narrow screen it shrinks to fit.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `src` | string | **required** | An .ans file, relative to the page, e.g. "data/art/welcome.ans" |
+| `alt` | string | **required** | A description of the art, for screen readers, with any words that are drawn in it |
+| `cols` | whole number, 1–320 | what the file says, or 80 | Its width in characters, where its lines wrap |
+| `align` | `"left"` \| `"center"` \| `"right"` | the screen's, or "left" | Where the text sits across the screen: "left", "center" or "right". Centered and right-aligned text moves as one block, so its lines keep their shape (e.g. ASCII art): the widest line decides where every line starts |
+| `className` | string |  | Space-separated CSS classes, e.g. "alert" |
+| `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
+| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="ascii-image"></a>
 
@@ -2014,11 +2032,11 @@ The "no" button, chosen with <esc> or a click outside the dialog
 
 ### Theme
 
-The color scheme: "default" (pale blue on black), "amber", "green" or "white"; a look of its own, with a font and effects: "vcr" (a VCR's blue menu), "lcd" (an LCD's segments), "paper" (typed) or "printout" (dot matrix, on green-bar paper); "contrast-dark" or "contrast-light", for legibility; or your own colors (default: "default")
+The color scheme: "default" (pale blue on black), "amber", "green" or "white"; a look of its own, with a font and effects: "pc" (a PC's text screen, gray on black), "vcr" (a VCR's blue menu), "lcd" (an LCD's segments), "paper" (typed) or "printout" (dot matrix, on green-bar paper); "contrast-dark" or "contrast-light", for legibility; or your own colors (default: "default")
 
 One of:
 
-- `"default"` | `"amber"` | `"green"` | `"white"` | `"vcr"` | `"lcd"` | `"paper"` | `"contrast-dark"` | `"contrast-light"` | `"printout"`
+- `"default"` | `"amber"` | `"green"` | `"white"` | `"pc"` | `"vcr"` | `"lcd"` | `"paper"` | `"contrast-dark"` | `"contrast-light"` | `"printout"`
 - [Custom theme](#custom-theme)
 
 <a id="custom-theme"></a>
@@ -2441,13 +2459,14 @@ Several feeds at once, in place of src, as a mosaic element shows them: { "tiles
 
 ### Reveal
 
-How text appears: "teletype" (character by character), "glitch" (resolves out of random glyphs) or "instant" (all at once). Use an object to override options, e.g. { "type": "teletype", "speed": 20 }. When a screen or the config sets "glitch", consecutive elements that don't set their own reveal glitch in together as one block.
+How text appears: "teletype" (character by character), "glitch" (resolves out of random glyphs), "baud" (as if over a modem, at 2400 unless you give a "rate") or "instant" (all at once). Use an object to override options, e.g. { "type": "teletype", "speed": 20 }. When a screen or the config sets "glitch", consecutive elements that don't set their own reveal glitch in together as one block.
 
 One of:
 
-- `"teletype"` | `"glitch"` | `"instant"`
+- `"teletype"` | `"glitch"` | `"baud"` | `"instant"`
 - [Teletype reveal](#teletype-reveal)
 - [Glitch reveal](#glitch-reveal)
+- [Baud reveal](#baud-reveal)
 - [Instant reveal](#instant-reveal)
 
 <a id="teletype-reveal"></a>
@@ -2469,6 +2488,16 @@ Resolves the text out of random glyphs, left to right
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `duration` | number, > 0 | config.defaults.glitch | Milliseconds for the text to resolve |
+
+<a id="baud-reveal"></a>
+
+### Baud reveal (`"type": "baud"`)
+
+Arrives as if over a modem, with no key clicks; art paints in
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `rate` | number, 50–1000000 | `2400` | The modem's speed: ten bits a character, so 2400 is 240 characters a second |
 
 <a id="instant-reveal"></a>
 

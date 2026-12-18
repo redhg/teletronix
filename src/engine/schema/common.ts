@@ -44,6 +44,22 @@ export const GlitchRevealSchema = z
         }),
     })
     .meta({ description: "Resolves the text out of random glyphs, left to right" });
+export const DEFAULT_BAUD = 2400;
+export const BaudRevealSchema = z
+    .strictObject({
+        type: z.literal("baud"),
+        rate: z
+            .number()
+            .min(50)
+            .max(1_000_000)
+            .default(DEFAULT_BAUD)
+            .meta({
+                description:
+                    "The modem's speed: ten bits a character, so 2400 is 240 characters a second " +
+                    `(default: ${DEFAULT_BAUD})`,
+            }),
+    })
+    .meta({ description: "Arrives as if over a modem, with no key clicks; art paints in" });
 export const InstantRevealSchema = z
     .strictObject({ type: z.literal("instant") })
     .meta({ description: "Shows the text all at once" });
@@ -51,16 +67,21 @@ export const InstantRevealSchema = z
 const RevealObjectSchema = z.discriminatedUnion("type", [
     TeletypeRevealSchema,
     GlitchRevealSchema,
+    BaudRevealSchema,
     InstantRevealSchema,
 ]);
 
 export const RevealSchema = z
-    .union([z.enum(["teletype", "glitch", "instant"]), RevealObjectSchema])
-    .transform((reveal) => (typeof reveal === "string" ? { type: reveal } : reveal))
+    .union([z.enum(["teletype", "glitch", "baud", "instant"]), RevealObjectSchema])
+    .transform((reveal) => {
+        if (typeof reveal !== "string") return reveal;
+        return reveal === "baud" ? { type: reveal, rate: DEFAULT_BAUD } : { type: reveal };
+    })
     .meta({
         description:
             'How text appears: "teletype" (character by character), "glitch" (resolves out of ' +
-            'random glyphs) or "instant" (all at once). Use an object to override options, e.g. ' +
+            'random glyphs), "baud" (as if over a modem, at 2400 unless you give a "rate") or ' +
+            '"instant" (all at once). Use an object to override options, e.g. ' +
             '{ "type": "teletype", "speed": 20 }. When a screen or the config sets "glitch", ' +
             "consecutive elements that don't set their own reveal glitch in together as one block.",
     });

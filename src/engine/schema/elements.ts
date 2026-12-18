@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { type AnsiElement, AnsiSchema, ansiModule } from "../../modules/ansi/definition.ts";
 import { type AsciiElement, AsciiSchema, asciiModule } from "../../modules/ascii/definition.ts";
 import { type BitmapElement, BitmapSchema, bitmapModule } from "../../modules/bitmap/definition.ts";
 import {
@@ -142,6 +143,7 @@ export const ElementSchema = z.discriminatedUnion("type", [
     TableSchema,
     ChoiceSchema,
     MenuSchema,
+    AnsiSchema,
     AsciiSchema,
     ChecklistSchema,
     CounterSchema,
@@ -197,6 +199,7 @@ export type Element =
     | TableElement
     | ChoiceElement
     | MenuElement
+    | AnsiElement
     | AsciiElement
     | ChecklistElement
     | CounterElement
@@ -240,6 +243,7 @@ export const modules: { [T in ElementType]: ModuleDefinition<ElementOf<T>, unkno
     table: tableModule,
     choice: choiceModule,
     menu: menuModule,
+    ansi: ansiModule,
     ascii: asciiModule,
     checklist: checklistModule,
     counter: counterModule,

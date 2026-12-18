@@ -211,6 +211,15 @@ export const THEMES = {
     amber: { fg: "#e07d0b", bg: "#080400", alert: "#ff3c00", shadow: "glow" },
     green: { fg: "#24a114", bg: "#000200", alert: "#ff3c00", shadow: "glow" },
     white: { fg: "#dadada", bg: "#020202", alert: "#ff3c00", shadow: "glow" },
+    // a PC's text screen: light gray on black, no glow. Its 16 colors are for markup (and art)
+    pc: {
+        fg: "#aaaaaa",
+        bg: "#000000",
+        alert: "#ff5555",
+        shadow: "none",
+        font: "ibm-vga",
+        effects: { scanlines: { opacity: 0.15 } },
+    },
     // a VCR's on-screen menu: white on blue, a little tape noise
     vcr: {
         fg: "#f4f4f4",
@@ -322,7 +331,8 @@ export const ThemeSchema = z
     .meta({
         description:
             'The color scheme: "default" (pale blue on black), "amber", "green" or "white"; ' +
-            'a look of its own, with a font and effects: "vcr" (a VCR\'s blue menu), "lcd" ' +
+            'a look of its own, with a font and effects: "pc" (a PC\'s text screen, gray on black), ' +
+            '"vcr" (a VCR\'s blue menu), "lcd" ' +
             '(an LCD\'s segments), "paper" (typed) or "printout" (dot matrix, on green-bar ' +
             'paper); "contrast-dark" or "contrast-light", for legibility; or your own ' +
             'colors (default: "default")',

@@ -11,7 +11,7 @@ const property = (name: string) => screen.properties?.[name] ?? {};
 describe("named kinds in the editor's forms", () => {
     it("are found in a screen's reveal and transition", () => {
         const reveal = namedChoices(property("reveal"), defs);
-        expect(reveal?.names).toEqual(["teletype", "glitch", "instant"]);
+        expect(reveal?.names).toEqual(["teletype", "glitch", "baud", "instant"]);
         expect(reveal?.objects.get("teletype")?.properties).toHaveProperty("speed");
         expect(namedChoices(property("transition"), defs)?.names).toEqual([
             "none",

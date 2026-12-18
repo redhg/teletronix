@@ -25,6 +25,7 @@ import {
 import {
     ActionCaseSchema,
     ActionSchema,
+    BaudRevealSchema,
     FadeTransitionSchema,
     GlitchOptionsSchema,
     GlitchRevealSchema,
@@ -103,6 +104,7 @@ import {
     VoicesSchema,
     voiceSchema,
 } from "../src/engine/sound/voices.ts";
+import { AnsiSchema } from "../src/modules/ansi/definition.ts";
 import { AsciiSchema } from "../src/modules/ascii/definition.ts";
 import {
     BitmapSchema,
@@ -305,6 +307,7 @@ const GROUPS: [string, [string, z.ZodType, string?][]][] = [
             ["Blend with a color", BlendObjectSchema],
             ["Image reveal", ImageRevealSchema],
             ["Image reveal options", ImageRevealObjectSchema],
+            ["ANSI art", AnsiSchema, '"type": "ansi"'],
             ["ASCII image", AsciiSchema, '"type": "ascii"'],
             ["Progress", ProgressSchema, '"type": "progress"'],
             ["Progress outcome", OutcomeSchema],
@@ -403,6 +406,7 @@ const GROUPS: [string, [string, z.ZodType, string?][]][] = [
             ["Reveal", RevealSchema],
             ["Teletype reveal", TeletypeRevealSchema, '"type": "teletype"'],
             ["Glitch reveal", GlitchRevealSchema, '"type": "glitch"'],
+            ["Baud reveal", BaudRevealSchema, '"type": "baud"'],
             ["Instant reveal", InstantRevealSchema, '"type": "instant"'],
             ["Transition", TransitionSchema],
             ["No transition", NoneTransitionSchema, '"type": "none"'],

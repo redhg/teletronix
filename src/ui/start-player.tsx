@@ -14,6 +14,7 @@ import { Player } from "./Player.tsx";
 import { PreviewHost } from "./PreviewHost.tsx";
 import { keepSaved } from "./save.ts";
 import "../styles/theme.css";
+import "../styles/pc-colors.css";
 import "../styles/base.css";
 
 const FONT_TIMEOUT = 1000;

@@ -42,6 +42,7 @@ const THEME_LABELS: Record<ThemeName, string> = {
     amber: "Amber",
     green: "Green",
     white: "White",
+    pc: "PC (a text screen)",
     vcr: "VCR (a blue on-screen menu)",
     lcd: "LCD (segments)",
     paper: "Paper (typewriter)",

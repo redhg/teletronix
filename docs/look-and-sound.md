@@ -7,6 +7,7 @@ effects of their own:
 
 | Theme | Looks like | Font | Effects |
 |---|---|---|---|
+| `"pc"` | A PC's text screen: light gray on black, no glow | IBM VGA | Faint scanlines |
 | `"vcr"` | A VCR's on-screen menu: white on blue, with a dark drop shadow | Home Video | A little static, faint scanlines |
 | `"lcd"` | An LCD's dark segments on grey-green glass, in capitals | Digit Tech | None |
 | `"paper"` | Typed on cream paper | X Typewriter | A soft vignette |

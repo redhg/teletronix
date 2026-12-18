@@ -1,8 +1,9 @@
 import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { classNames, type ElementViewProps } from "../../ui/element-view.ts";
 import { RevealText } from "../../ui/RevealText.tsx";
+import { StyledText } from "../../ui/StyledText.tsx";
 import { useSound } from "../../ui/sound/context.ts";
-import { useTerminal } from "../../ui/terminal-context.ts";
+import { useTerminal, useTerminalSnapshot } from "../../ui/terminal-context.ts";
 import { LONG_PRESS_MS, useSecondaryPress } from "../link/use-secondary-press.ts";
 import { highlighted, type MenuElement, type MenuItem, markerSpace } from "./definition.ts";
 import "./style.css";
@@ -86,6 +87,8 @@ interface ItemProps {
 function MenuItemButton({ item, marker, selected, onHover }: ItemProps) {
     const terminal = useTerminal();
     const sound = useSound();
+    // (its text can show variables, so it's drawn again as they change)
+    useTerminalSnapshot();
     const hasSecondary = item.secondaryAction !== undefined;
     const { holding, handlers } = useSecondaryPress(hasSecondary, (secondary) => {
         sound({ type: "select" });
@@ -109,7 +112,7 @@ function MenuItemButton({ item, marker, selected, onHover }: ItemProps) {
             {...handlers}
         >
             {marker}
-            {item.text}
+            <StyledText text={terminal.format(item.text)} />
         </button>
     );
 }

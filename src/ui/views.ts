@@ -1,4 +1,5 @@
 import type { ElementOf, ElementType } from "../engine/index.ts";
+import { AnsiView } from "../modules/ansi/View.tsx";
 import { AsciiView } from "../modules/ascii/View.tsx";
 import { BitmapView } from "../modules/bitmap/View.tsx";
 import { BreadcrumbView } from "../modules/breadcrumb/View.tsx";
@@ -60,6 +61,7 @@ export const views: { [T in ElementType]: ElementView<ElementOf<T>> } = {
     table: TableView,
     choice: ChoiceView,
     menu: MenuView,
+    ansi: AnsiView,
     ascii: AsciiView,
     checklist: ChecklistView,
     counter: CounterView,

@@ -156,6 +156,8 @@ Text appears with a **reveal**:
   per character)
 - `"glitch"`: resolves out of random glyphs (`{ "type": "glitch", "duration": 2000 }` sets the total ms).
   When a screen or the config sets it, consecutive elements glitch in together as one block.
+- `"baud"`: arrives as if over a modem, in silence, at 2400 baud (240 characters a second;
+  `{ "type": "baud", "rate": 14400 }` sets the speed). [ANSI art](elements.md#ansi-art) paints in.
 - `"instant"`: appears all at once
 
 A screen's `transition` controls how the previous screen leaves: `"none"` (the default: it

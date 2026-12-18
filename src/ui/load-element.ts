@@ -1,6 +1,9 @@
+import { readAns } from "../engine/cells/ans.ts";
 import type { Element } from "../engine/index.ts";
 import { imageToAscii } from "../modules/ascii/convert.ts";
 import { cleanText } from "../modules/text/definition.ts";
+import { loadFont } from "./appearance.ts";
+import { CELL_FONT } from "./cells.ts";
 import { loadBytes } from "./load-bytes.ts";
 import { loadImage } from "./load-image.ts";
 
@@ -11,6 +14,12 @@ export function loadElement(element: Element): Promise<unknown> | undefined {
             return loadImage(element.src);
         case "ascii":
             return loadImage(element.src).then((image) => imageToAscii(image, element));
+        case "ansi":
+            // (with the PC's font, so it's painted in it from the start)
+            return Promise.all([
+                loadBytes(element.src),
+                loadFont(CELL_FONT).catch(() => undefined),
+            ]).then(([bytes]) => readAns(bytes));
         case "hexdump":
             return element.src === undefined ? undefined : loadBytes(element.src);
         case "text":

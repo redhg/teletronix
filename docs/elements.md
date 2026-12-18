@@ -4,6 +4,7 @@ A screen's `content` is a list of elements, revealed one after another:
 | Type | |
 |---|---|
 | `"text"` (or a bare string) | Text: a string, a list of lines, or a text file (`src`). Line breaks are kept; long lines wrap unless `"wrap": false`. |
+| `"ansi"` | Text-mode art from an `.ans` file, as bulletin boards had, in the PC's 16 colors. See [ANSI art](#ansi-art). |
 | `"ascii"` | *Experimental:* an image turned into text, character by character. See [ASCII art](#ascii-art). |
 | `"link"` | Clickable text with an `action`, and optionally a `secondaryAction` for a shift-click, right-click, Shift+Enter or long press. |
 | `"menu"` | A list of `items` navigated with the arrow keys, like a BIOS menu. See below. |
@@ -73,6 +74,29 @@ hear it. The built-in classes are `alert` (the alert color), `bold` (struck twic
 apart, as a terminal or printer did it, so pixel fonts stay crisp), `italic`, `underline`, `inverse`
 (the background's color on the text's, or on the alert color in alert text), `blink` and `dim` (for
 notes); your own need CSS. None change a character's width, so text keeps its shape.
+
+The PC's 16 colors are there too, by name: `black`, `blue`, `green`, `cyan`, `red`, `magenta`, `brown`,
+`gray`, `dark-gray`, `light-blue`, `light-green`, `light-cyan`, `light-red`, `light-magenta`, `yellow` and
+`white`, and the same with `on-` in front for backgrounds: `"[white on-blue] MAIN MENU [/]"`. They're the
+same whatever the theme, and go best with the `"pc"` one.
+
+## ANSI art
+`{ "type": "ansi", "src": "data/bbs/welcome.ans", "alt": "AIRLOCK, in big letters over a planet" }`
+shows an `.ans` file, the art bulletin boards greeted their callers with: the PC's character set in its
+16 colors and its own font, whatever the program's theme. Programs that draw them include
+[Moebius](https://blocktronics.github.io/moebius/) and PabloDraw.
+
+- With the [`"baud"` reveal](programs.md#reveals-and-transitions), it paints in as it arrived over a
+  modem: the file's bytes in order, its codes taking time too. On a screen that just types, it paints
+  at 9600.
+- `alt` describes it to screen readers. Put any words drawn in the art in it, and never make the art
+  the only place something is said: use a menu or links for choices.
+- It's `cols` wide (default: what the file says, or 80). It's the size of the text around it, or
+  smaller if it wouldn't fit, so on a phone held upright it shrinks while text stays readable.
+- It's as tall as its file: a long piece scrolls.
+
+For a PC's text screen around it, give the screen `"theme": "pc", "lineSpacing": 1, "columns": 80`
+(see [Appearance](look-and-sound.md#appearance)).
 
 ## ASCII art
 For art drawn by hand, put it in a text file and give a text element its `src`: no escaping,

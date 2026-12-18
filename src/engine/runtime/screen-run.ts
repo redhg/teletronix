@@ -19,14 +19,14 @@ import {
     resolveReveal,
     splitFrame,
 } from "../reveal/index.ts";
-import type { Action } from "../schema/common.ts";
+import type { Action, RevealOption } from "../schema/common.ts";
 import type { Element } from "../schema/elements.ts";
 import { layoutOptions, moduleFor } from "../schema/elements.ts";
 import { keyMatches } from "../schema/next.ts";
 import type { Defaults, Screen } from "../schema/program.ts";
 import type { Cue } from "../schema/sound.ts";
 import type { Condition } from "../schema/variables.ts";
-import { applyLayout, type Layout, layoutText } from "../text/layout.ts";
+import { type Align, applyLayout, type Layout, layoutText } from "../text/layout.ts";
 import { applyStyles, parseMarkup, type StyleRange, styleFrame } from "../text/markup.ts";
 
 /**
@@ -287,6 +287,16 @@ export class ScreenRun {
                 return;
             }
         }
+    }
+
+    /** How its elements reveal, when neither they nor their screen say. */
+    get defaultReveal(): RevealOption {
+        return this.options.defaults.reveal;
+    }
+
+    /** Where its elements sit across, unless they say. */
+    get align(): Align {
+        return this.screen.align ?? this.options.defaults.align;
     }
 
     /** Characters per line. */

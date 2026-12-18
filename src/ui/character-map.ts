@@ -23,7 +23,7 @@ export function mapText(text: string, map: ReadonlyMap<string, string>): string 
 }
 
 /** Text left as written: what screen readers read, and what players type. */
-const KEEP = ".sr-only, input, textarea, script, style";
+const KEEP = ".sr-only, .cells, input, textarea, script, style";
 
 /**
  * Swaps mapped characters in the text under `root`, now and whenever it changes. Returns a

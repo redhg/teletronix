@@ -1,0 +1,153 @@
+/* The PC's 16 colors, as inline markup ("[yellow]READY[/]", "[white on-blue] MENU [/]") or an
+   element's className. The names are PC_COLORS, in src/engine/cells/cells.ts. */
+.black {
+    color: #000000;
+    --inverse-bg: #000000;
+}
+
+.blue {
+    color: #0000aa;
+    --inverse-bg: #0000aa;
+}
+
+.green {
+    color: #00aa00;
+    --inverse-bg: #00aa00;
+}
+
+.cyan {
+    color: #00aaaa;
+    --inverse-bg: #00aaaa;
+}
+
+.red {
+    color: #aa0000;
+    --inverse-bg: #aa0000;
+}
+
+.magenta {
+    color: #aa00aa;
+    --inverse-bg: #aa00aa;
+}
+
+.brown {
+    color: #aa5500;
+    --inverse-bg: #aa5500;
+}
+
+.gray {
+    color: #aaaaaa;
+    --inverse-bg: #aaaaaa;
+}
+
+.dark-gray {
+    color: #555555;
+    --inverse-bg: #555555;
+}
+
+.light-blue {
+    color: #5555ff;
+    --inverse-bg: #5555ff;
+}
+
+.light-green {
+    color: #55ff55;
+    --inverse-bg: #55ff55;
+}
+
+.light-cyan {
+    color: #55ffff;
+    --inverse-bg: #55ffff;
+}
+
+.light-red {
+    color: #ff5555;
+    --inverse-bg: #ff5555;
+}
+
+.light-magenta {
+    color: #ff55ff;
+    --inverse-bg: #ff55ff;
+}
+
+.yellow {
+    color: #ffff55;
+    --inverse-bg: #ffff55;
+}
+
+.white {
+    color: #ffffff;
+    --inverse-bg: #ffffff;
+}
+
+.on-black {
+    background: #000000;
+}
+
+.on-blue {
+    background: #0000aa;
+}
+
+.on-green {
+    background: #00aa00;
+}
+
+.on-cyan {
+    background: #00aaaa;
+}
+
+.on-red {
+    background: #aa0000;
+}
+
+.on-magenta {
+    background: #aa00aa;
+}
+
+.on-brown {
+    background: #aa5500;
+}
+
+.on-gray {
+    background: #aaaaaa;
+}
+
+.on-dark-gray {
+    background: #555555;
+}
+
+.on-light-blue {
+    background: #5555ff;
+}
+
+.on-light-green {
+    background: #55ff55;
+}
+
+.on-light-cyan {
+    background: #55ffff;
+}
+
+.on-light-red {
+    background: #ff5555;
+}
+
+.on-light-magenta {
+    background: #ff55ff;
+}
+
+.on-yellow {
+    background: #ffff55;
+}
+
+.on-white {
+    background: #ffffff;
+}
+
+/* in something picked out in inverse, its colors give way */
+.menu-item.selected span,
+button.control:hover span,
+button.control:focus-visible span {
+    color: inherit;
+    background: none;
+}
