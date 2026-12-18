@@ -71,7 +71,8 @@ lowercase names that are closed later count, so text like `[ OK ]`, `[FAIL]` or 
 as it is, and `[[` is a `[` that's never markup: `[[alert]` shows as `[alert]`. The markup
 takes no room: lines wrap, align and type out as if it weren't there, and screen readers don't
 hear it. The built-in classes are `alert` (the alert color), `bold` (struck twice, a font pixel
-apart, as a terminal or printer did it, so pixel fonts stay crisp), `italic`, `underline`, `inverse`
+apart, as a terminal or printer did it, so pixel fonts stay crisp), `italic`, `underline`,
+`uppercase` (capitals, however it's written; as a prompt's `className`, what's typed too), `inverse`
 (the background's color on the text's, or on the alert color in alert text), `blink` and `dim` (for
 notes); your own need CSS. None change a character's width, so text keeps its shape.
 

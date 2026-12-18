@@ -73,6 +73,11 @@ body {
     font-style: italic;
 }
 
+/* capitals, however it's written (or typed, on a prompt); what's saved is as typed */
+.uppercase {
+    text-transform: uppercase;
+}
+
 /* a line along the bottom of the cell, a font pixel thick, unbroken by descenders */
 .underline {
     text-decoration: underline;

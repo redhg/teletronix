@@ -3,7 +3,8 @@ import { AudioSpy, expect, test } from "./fixtures.ts";
 test.describe("the bulletin board", () => {
     test("is dialed, answered, read and hung up on, by key", async ({ page, player }) => {
         await player.open("airlock");
-        await page.keyboard.press("d");
+        await player.screen.getByRole("textbox").fill("dial");
+        await page.keyboard.press("Enter");
         await expect(player.screen).toContainText("ATDT 555-0199");
         await expect(player.screen.getByRole("img", { name: /^AIRLOCK/ })).toBeVisible({
             timeout: 15_000,
@@ -20,6 +21,29 @@ test.describe("the bulletin board", () => {
         await page.keyboard.press("q");
         await page.keyboard.press("g");
         await expect(player.screen).toContainText("NO CARRIER");
+        await expect(player.screen).toContainText("REDIAL");
+        await page.keyboard.press("q");
+        await expect(player.screen).toContainText("C:\\>");
+    });
+
+    test("quits to DOS, where only TERM does anything", async ({ page, player }) => {
+        await player.open("airlock");
+        const input = player.screen.getByRole("textbox");
+        await input.fill("quit");
+        await page.keyboard.press("Enter");
+        await expect(player.screen).not.toContainText("AIRTERM");
+        // typed in lowercase, shown in capitals
+        await input.fill("dir");
+        await expect(player.screen.locator(".prompt-echo")).toHaveCSS(
+            "text-transform",
+            "uppercase",
+        );
+        await expect(player.screen).toContainText("C:\\>");
+        await page.keyboard.press("Enter");
+        await expect(player.screen).toContainText("Bad command or file name");
+        await input.fill("term");
+        await page.keyboard.press("Enter");
+        await expect(player.screen).toContainText("AIRTERM 2.1");
     });
 
     test("screeches as the modems connect, and not after a skip", async ({ page, player }) => {

@@ -35,19 +35,51 @@
                 "C:\\>TERM",
                 "",
                 "AIRTERM 2.1",
-                "[dark-gray]ALT-X to exit, if it lets you[/]",
+                "[dark-gray]Type[/] DIAL [dark-gray]to call AIRLOCK BBS, or[/] QUIT [dark-gray]to exit to DOS.[/]",
                 "",
                 {
-                    "type": "menu",
-                    "items": [
+                    "type": "prompt",
+                    "prompt": "Command: ",
+                    "className": "uppercase",
+                    "commands": [
                         {
-                            "text": "[[[white]D[/]]ial AIRLOCK BBS",
-                            "key": "d",
+                            "command": [
+                                "dial",
+                                "d"
+                            ],
                             "action": {
                                 "screen": "dial"
                             }
+                        },
+                        {
+                            "command": [
+                                "quit",
+                                "q"
+                            ],
+                            "action": {
+                                "screen": "dos"
+                            }
                         }
-                    ]
+                    ],
+                    "unknown": "Type DIAL or QUIT."
+                }
+            ]
+        },
+        "dos": {
+            "content": [
+                {
+                    "type": "prompt",
+                    "prompt": "C:\\>",
+                    "className": "uppercase",
+                    "commands": [
+                        {
+                            "command": "term",
+                            "action": {
+                                "screen": "off"
+                            }
+                        }
+                    ],
+                    "unknown": "Bad command or file name"
                 }
             ]
         },
@@ -767,10 +799,18 @@
                     "type": "menu",
                     "items": [
                         {
-                            "text": "Redial",
+                            "text": "REDIAL",
                             "key": "r",
                             "action": {
                                 "restart": true
+                            }
+                        },
+                        {
+                            "text": "QUIT",
+                            "key": "q",
+                            "action": {
+                                "screen": "dos",
+                                "resetTimer": "left"
                             }
                         }
                     ]
@@ -788,10 +828,18 @@
                     "type": "menu",
                     "items": [
                         {
-                            "text": "Redial",
+                            "text": "REDIAL",
                             "key": "r",
                             "action": {
                                 "restart": true
+                            }
+                        },
+                        {
+                            "text": "QUIT",
+                            "key": "q",
+                            "action": {
+                                "screen": "dos",
+                                "resetTimer": "left"
                             }
                         }
                     ]
