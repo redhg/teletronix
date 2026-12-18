@@ -6,6 +6,11 @@
         "description": "A bulletin board at the edge of somewhere, to dial into: ANSI art painting in, a single-key menu, and one caller too many. A demonstration of the BBS features.",
         "start": "off",
         "theme": "pc",
+        "effects": {
+            "scanlines": {
+                "opacity": 0.4
+            }
+        },
         "lineSpacing": 1,
         "columns": 80,
         "reveal": {
