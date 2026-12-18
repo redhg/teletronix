@@ -48,6 +48,7 @@ import { expandPreset, PresetSchema, parseContent } from "./presets.ts";
 import {
     type AudioFile,
     AudioFileSchema,
+    isBuiltInSound,
     type ResolvedSound,
     resolveSound,
     SoundSchema,
@@ -645,7 +646,10 @@ function checkReferences(program: Program, ctx: z.RefinementCtx): void {
     }
 
     const unknownSound = (name: string | undefined) =>
-        name !== undefined && !program.sounds.has(name) && !program.audio.has(name)
+        name !== undefined &&
+        !program.sounds.has(name) &&
+        !program.audio.has(name) &&
+        !isBuiltInSound(name)
             ? `Unknown sound "${name}"`
             : null;
     // ambience loops an audio file

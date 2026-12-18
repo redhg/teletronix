@@ -179,7 +179,9 @@ export const ElementAlignSchema = AlignSchema.optional().meta({
 
 /** A sound from the program's `sounds`, by name. */
 export const SoundNameSchema = IdSchema.meta({
-    description: "The name of a sound in the program's sounds",
+    description:
+        'The name of a sound in the program\'s sounds, or a built-in one: "modem-dial" or ' +
+        '"modem-handshake"',
 });
 
 const actionSound = SoundNameSchema.optional().meta({
@@ -432,7 +434,8 @@ export const ElementBaseShape = {
         description: "How this element's text appears (default: the screen's reveal)",
     }),
     sound: SoundNameSchema.optional().meta({
-        description: "A sound from the program's sounds, played as the element starts to appear",
+        description:
+            'A sound from the program\'s sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear',
     }),
     if: ConditionSchema.optional().meta({
         description: "Show the element only if this holds when the screen starts",

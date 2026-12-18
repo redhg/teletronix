@@ -96,4 +96,30 @@ describe("sound cues", () => {
         terminal.openDialog("warn");
         expect(cues).toEqual([{ type: "sound", name: "alarm" }]);
     });
+
+    it("plays the modem's built-in sounds with their element, and hangs up on a skip", () => {
+        const { terminal, ticker } = createTestTerminal({
+            config: { name: "Test", start: "home" },
+            screens: { home: { preset: { type: "modem", init: false, dialing: false } } },
+        });
+        const cues: Cue[] = [];
+        terminal.subscribeCues((cue) => {
+            if (cue.type !== "key") cues.push(cue);
+        });
+        terminal.start();
+        expect(cues).toEqual([
+            { type: "sound", name: "modem-dial", text: "ATDT 555-0199", duration: 130 },
+        ]);
+        ticker.advance(1000);
+        expect(cues.slice(1)).toEqual([
+            {
+                type: "sound",
+                name: "modem-handshake",
+                text: "CARRIER DETECTED",
+                duration: 5000,
+            },
+        ]);
+        terminal.skip();
+        expect(cues.at(-1)).toEqual({ type: "hang-up" });
+    });
 });

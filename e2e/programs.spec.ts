@@ -91,6 +91,11 @@ test.describe("the programs in public/data", () => {
         expect(screens.size).toBeGreaterThan(10);
     });
 
+    test("Airlock BBS draws every screen its links reach", async ({ player }) => {
+        const screens = await crawl(player, "airlock", "#main");
+        expect(screens.size).toBeGreaterThan(3);
+    });
+
     test("Tape 7 draws every screen its links reach", async ({ player }) => {
         // (from the archive: it starts up with a key press)
         const screens = await crawl(player, "tape7", "#archive");

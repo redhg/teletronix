@@ -1538,6 +1538,25 @@
                                             "additionalProperties": false,
                                             "description": "Error: A command the prompt doesn't know"
                                         },
+                                        "modem": {
+                                            "type": "object",
+                                            "properties": {
+                                                "dialLevel": {
+                                                    "description": "Dialing level (default: 0.07)",
+                                                    "type": "number",
+                                                    "minimum": 0,
+                                                    "maximum": 1
+                                                },
+                                                "level": {
+                                                    "description": "Handshake level (default: 0.12)",
+                                                    "type": "number",
+                                                    "minimum": 0,
+                                                    "maximum": 1
+                                                }
+                                            },
+                                            "additionalProperties": false,
+                                            "description": "Modem: Dialing and connecting: the \"modem-dial\" and \"modem-handshake\" sounds"
+                                        },
                                         "hum": {
                                             "type": "object",
                                             "properties": {
@@ -2769,7 +2788,7 @@
                             {
                                 "type": "string",
                                 "pattern": "^[A-Za-z0-9_-]+$",
-                                "description": "The name of a sound in the program's sounds"
+                                "description": "The name of a sound in the program's sounds, or a built-in one: \"modem-dial\" or \"modem-handshake\""
                             },
                             {
                                 "type": "boolean",
@@ -3837,7 +3856,7 @@
                                     },
                                     "carrier": {
                                         "default": "CARRIER DETECTED",
-                                        "description": "The handshake: a line that glitches in, crackling, or false for none (default: \"CARRIER DETECTED\")",
+                                        "description": "The handshake: a line that glitches in, screeching, or false for none (default: \"CARRIER DETECTED\")",
                                         "anyOf": [
                                             {
                                                 "type": "string"
@@ -3849,8 +3868,8 @@
                                         ]
                                     },
                                     "handshake": {
-                                        "default": 2500,
-                                        "description": "Milliseconds the handshake takes (default: 2500)",
+                                        "default": 5000,
+                                        "description": "Milliseconds the handshake takes (default: 5000)",
                                         "type": "number",
                                         "exclusiveMinimum": 0
                                     },
@@ -3895,7 +3914,7 @@
                                     "type"
                                 ],
                                 "additionalProperties": false,
-                                "description": "Dialling in: the modem's commands, a dialling spinner, a crackling handshake, and CONNECT, then the screen's own content (a BBS's welcome, say), or on to next"
+                                "description": "Dialling in: the modem's commands, a dialling spinner, a screeching handshake, and CONNECT, then the screen's own content (a BBS's welcome, say), or on to next"
                             },
                             {
                                 "type": "object",
@@ -5487,7 +5506,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -5627,7 +5646,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -5776,7 +5795,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -5955,7 +5974,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -6107,7 +6126,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -6258,7 +6277,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -6424,7 +6443,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -6664,7 +6683,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -6876,7 +6895,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -7044,7 +7063,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -7182,7 +7201,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -7354,7 +7373,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -7554,7 +7573,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -7722,7 +7741,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -7876,7 +7895,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -8081,7 +8100,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -8271,7 +8290,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -8483,7 +8502,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -8645,7 +8664,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -8789,7 +8808,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -8956,7 +8975,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -9148,7 +9167,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -9317,7 +9336,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -9448,7 +9467,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -9590,7 +9609,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -9851,7 +9870,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -10087,7 +10106,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -10396,7 +10415,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -10604,7 +10623,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -10856,7 +10875,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -11063,7 +11082,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -11238,7 +11257,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -11370,7 +11389,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -11527,7 +11546,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -11742,7 +11761,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -12087,7 +12106,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -12271,7 +12290,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -12440,7 +12459,7 @@
                                                 ]
                                             },
                                             "sound": {
-                                                "description": "A sound from the program's sounds, played as the element starts to appear",
+                                                "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                                 "type": "string",
                                                 "pattern": "^[A-Za-z0-9_-]+$"
                                             },
@@ -12564,7 +12583,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },
@@ -12722,7 +12741,7 @@
                                     ]
                                 },
                                 "sound": {
-                                    "description": "A sound from the program's sounds, played as the element starts to appear",
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]+$"
                                 },

@@ -150,6 +150,9 @@ export class Synth {
             case "file":
                 void this.playFile({ src: cue.src, volume: 1 });
                 return;
+            case "hang-up":
+                this.hangUp();
+                return;
             case "stop":
                 this.stopSounds();
                 return;
@@ -158,6 +161,10 @@ export class Synth {
                 if (recipe) this.playRecipe(recipe);
                 const file = this.files.get(cue.name);
                 if (file) void this.playFile(file);
+                if (recipe || file || !settings.interface) return;
+                if (cue.name === "modem-dial") this.dial(now, cue.text ?? "");
+                if (cue.name === "modem-handshake")
+                    this.handshake(now, (cue.duration ?? 5000) / 1000);
                 return;
             }
             case "key":
@@ -237,6 +244,7 @@ export class Synth {
 
     /** Stops the one-off sounds playing: the program's own, and audio files (not the ambience). */
     stopSounds(): void {
+        this.hangUp();
         for (const source of this.playing) {
             try {
                 source.stop();
@@ -340,7 +348,9 @@ export class Synth {
 
     /** Plays one voice now, whatever the settings (for the editor's sounds). */
     preview(name: Exclude<VoiceName, "hum" | "hiss">, duration = 1): void {
-        if (this.context) this.voice(name, this.context.currentTime, duration);
+        if (!this.context) return;
+        // (a modem needs longer to get going)
+        this.voice(name, this.context.currentTime, name === "modem" ? 5 : duration);
     }
 
     // ─── Voices ─────────────────────────────────────────────────────────────
@@ -359,6 +369,9 @@ export class Synth {
                 );
                 return;
             }
+            case "modem":
+                this.handshake(at, duration);
+                return;
             case "burst":
                 this.noiseThrough(
                     this.filter("highpass", v.burst.highpass, v.burst.q),
@@ -436,6 +449,124 @@ export class Synth {
         noise.start(at, Math.random());
         osc.stop(at + duration);
         noise.stop(at + duration);
+    }
+
+    // ─── The modem ──────────────────────────────────────────────────────────
+
+    /** The phone line the modem's on, while it's on it. */
+    private line: GainNode | null = null;
+
+    /** Takes the phone off the hook: everything on it sounds through a phone's narrow band. */
+    private openLine(at: number): GainNode {
+        this.hangUp();
+        const context = this.context as AudioContext;
+        const line = context.createGain();
+        line.gain.setValueAtTime(1, at);
+        line.connect(this.filter("highpass", 300, 0.7))
+            .connect(this.filter("lowpass", 3400, 0.7))
+            .connect(this.master as GainNode);
+        this.line = line;
+        return line;
+    }
+
+    /** Puts the phone down, cutting off whatever's on the line. */
+    private hangUp(): void {
+        const { context, line } = this;
+        if (!context || !line) return;
+        line.gain.setTargetAtTime(0, context.currentTime, 0.01);
+        setTimeout(() => line.disconnect(), 100);
+        this.line = null;
+    }
+
+    /** Steady tones on the line, all at once, from `at` for `length` seconds. */
+    private hold(line: AudioNode, at: number, length: number, level: number, pitches: number[]) {
+        const context = this.context as AudioContext;
+        const gain = context.createGain();
+        gain.gain.setValueAtTime(0, at);
+        gain.gain.linearRampToValueAtTime(level, at + 0.005);
+        gain.gain.setValueAtTime(level, at + length - 0.005);
+        gain.gain.linearRampToValueAtTime(0, at + length);
+        gain.connect(line);
+        for (const pitch of pitches) {
+            const osc = context.createOscillator();
+            osc.frequency.value = pitch;
+            osc.connect(gain);
+            osc.start(at);
+            osc.stop(at + length);
+        }
+    }
+
+    /** A dial tone, the number's digits (the last of them, as touch tones), and a ring. */
+    private dial(at: number, text: string): void {
+        const level = this.voices.modem.dialLevel;
+        if (level <= 0) return;
+        const line = this.openLine(at);
+        this.hold(line, at, 0.6, level, [350, 440]);
+        let time = at + 0.7;
+        for (const digit of text.replace(/[^0-9*#]/g, "").slice(-11)) {
+            const key = "123456789*0#".indexOf(digit);
+            const row = [697, 770, 852, 941][Math.floor(key / 3)] ?? 697;
+            const column = [1209, 1336, 1477][key % 3] ?? 1209;
+            this.hold(line, time, 0.08, level, [row, column]);
+            time += 0.13;
+        }
+        this.hold(line, time + 0.4, 1, level * 0.7, [440, 480]);
+    }
+
+    /**
+     * Two modems finding each other, over `duration` seconds: the answer tone, the two of
+     * them warbling at each other, a pair of bongs, then the rush of data until they connect.
+     */
+    private handshake(at: number, duration: number): void {
+        const level = this.voices.modem.level;
+        if (level <= 0 || duration <= 0.1) return;
+        const context = this.context as AudioContext;
+        const line = this.openLine(at);
+        const when = (part: number) => at + part * duration;
+        // answer tone, with its little hiccup
+        this.hold(line, when(0), duration * 0.11, level * 0.6, [2100]);
+        this.hold(line, when(0.115), duration * 0.07, level * 0.6, [2100]);
+        // each sends a little data to the other, a pitch at a time
+        const warble = (from: number, to: number, low: number, high: number) => {
+            const osc = context.createOscillator();
+            const gain = context.createGain();
+            gain.gain.value = level * 0.5;
+            for (let time = when(from); time < when(to); time += 1 / 75) {
+                osc.frequency.setValueAtTime(Math.random() < 0.5 ? low : high, time);
+            }
+            osc.connect(gain).connect(line);
+            osc.start(when(from));
+            osc.stop(when(to));
+        };
+        warble(0.2, 0.28, 1650, 1850);
+        warble(0.26, 0.36, 980, 1180);
+        this.hold(line, when(0.37), duration * 0.08, level * 0.35, [1200, 2400]);
+        // the bongs
+        for (const part of [0.46, 0.51]) {
+            this.hold(line, when(part), duration * 0.035, level * 0.5, [600, 1500, 3000]);
+        }
+        // and the data itself: noise, changing pitch as they settle on a speed
+        const noise = context.createBufferSource();
+        noise.buffer = this.noise;
+        noise.loop = true;
+        const band = this.filter("bandpass", 1200, 0.8);
+        const gain = context.createGain();
+        gain.gain.setValueAtTime(0, at);
+        for (const [part, pitch, loud] of [
+            [0.56, 1200, 2.6],
+            [0.66, 2300, 2],
+            [0.7, 1800, 3.6],
+            [0.84, 1500, 3],
+        ] as const) {
+            gain.gain.setValueAtTime(level * loud, when(part));
+            band.frequency.setValueAtTime(pitch, when(part));
+        }
+        gain.gain.setValueAtTime(level * 3, when(0.97));
+        gain.gain.linearRampToValueAtTime(0, when(1));
+        noise.connect(band).connect(gain).connect(line);
+        noise.start(at, Math.random());
+        noise.stop(when(1));
+        this.hold(line, when(0.56), duration * 0.1, level * 0.2, [1800]);
     }
 
     private tone(

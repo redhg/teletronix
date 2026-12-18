@@ -431,6 +431,8 @@ export class Terminal {
                 this.elementFinished(run, holder, element, reveal, time),
             onCue: this.cue,
         });
+        // (a modem still going hangs up)
+        this.run?.hangUp();
         this.run = run;
         if (screen.sound) this.cue({ type: "sound", name: screen.sound });
         if (!this.interstitial) this.run.start(now);

@@ -24,7 +24,7 @@ import type { Element } from "../schema/elements.ts";
 import { layoutOptions, moduleFor } from "../schema/elements.ts";
 import { keyMatches } from "../schema/next.ts";
 import type { Defaults, Screen } from "../schema/program.ts";
-import type { Cue } from "../schema/sound.ts";
+import { type Cue, isBuiltInSound } from "../schema/sound.ts";
 import type { Condition } from "../schema/variables.ts";
 import { type Align, applyLayout, type Layout, layoutText } from "../text/layout.ts";
 import { applyStyles, parseMarkup, type StyleRange, styleFrame } from "../text/markup.ts";
@@ -154,6 +154,8 @@ export class ScreenRun {
     private eraser: Eraser | null = null;
     private erasedFlag = false;
     private columns: number;
+    /** Whether a modem's sound has started, which a skip (or leaving) cuts short. */
+    private ringing = false;
     private stateList: readonly ElementState[] = [];
 
     constructor(screen: Screen, options: ScreenRunOptions) {
@@ -379,6 +381,7 @@ export class ScreenRun {
      */
     skip(now: number): void {
         if (this.eraser || this.erasedFlag || this.pausedAt !== -1) return;
+        this.hangUp();
         // the contents of a section the reveal is holding for come first
         if (this.waitingOn !== -1 && this.skipSection(this.waitingOn, now)) return;
 
@@ -407,6 +410,13 @@ export class ScreenRun {
         this.done(now);
     }
 
+    /** Stops the modem's sounds, if they're to go on past what they went with. */
+    hangUp(): void {
+        if (!this.ringing) return;
+        this.ringing = false;
+        this.options.onCue?.({ type: "hang-up" });
+    }
+
     /** Skips a section's contents. Returns whether they stopped at a pause. */
     private skipSection(index: number, now: number): boolean {
         const child = this.children.get(index);
@@ -423,6 +433,7 @@ export class ScreenRun {
      */
     erase(now: number, { type, duration }: { type: "glitch" | "fade"; duration: number }): void {
         if (this.eraser || this.erasedFlag) return;
+        this.hangUp();
         for (const child of this.children.values()) child.erase(now, { type, duration });
         this.active = -1;
         this.waiting = -1;
@@ -803,10 +814,22 @@ export class ScreenRun {
         this.active = unitIndex;
         this.activeSince = now;
         for (const index of unit.indices) {
-            const sound = this.runs[index]?.element.sound;
-            if (sound) this.options.onCue?.({ type: "sound", name: sound });
+            const run = this.runs[index];
+            const sound = run?.element.sound;
+            if (!sound) continue;
+            if (!isBuiltInSound(sound)) {
+                this.options.onCue?.({ type: "sound", name: sound });
+                continue;
+            }
+            // (with everything shown at once, e.g. for reduced motion, there's no call to hear)
+            if (this.options.instant) continue;
+            const { duration } = unit.reveal;
+            this.options.onCue?.({ type: "sound", name: sound, text: run.text, duration });
+            this.ringing = true;
         }
-        if (unit.kind === "glitch" && !unit.custom) {
+        // (a modem's screech stands in for the crackle)
+        const modem = unit.indices.some((i) => this.runs[i]?.element.sound === "modem-handshake");
+        if (unit.kind === "glitch" && !unit.custom && !modem) {
             this.options.onCue?.({ type: "glitch", duration: unit.reveal.duration });
         }
     }

@@ -1,0 +1,797 @@
+{
+    "$schema": "../../schema/teletronix.schema.json",
+    "config": {
+        "name": "Airlock BBS",
+        "author": "@redhg",
+        "description": "A bulletin board at the edge of somewhere, to dial into: ANSI art painting in, a single-key menu, and one caller too many. A demonstration of the BBS features.",
+        "start": "off",
+        "theme": "pc",
+        "lineSpacing": 1,
+        "columns": 80,
+        "reveal": {
+            "type": "baud",
+            "rate": 9600
+        },
+        "variables": {
+            "handle": "GUEST"
+        },
+        "timers": {
+            "left": {
+                "from": 2700,
+                "onComplete": {
+                    "screen": "timeup"
+                }
+            }
+        }
+    },
+    "screens": {
+        "off": {
+            "content": [
+                "C:\\>TERM",
+                "",
+                "AIRTERM 2.1",
+                "[dark-gray]ALT-X to exit, if it lets you[/]",
+                "",
+                {
+                    "type": "menu",
+                    "items": [
+                        {
+                            "text": "[[[white]D[/]]ial AIRLOCK BBS",
+                            "key": "d",
+                            "action": {
+                                "screen": "dial"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        "dial": {
+            "reveal": "teletype",
+            "preset": {
+                "type": "modem",
+                "dialing": "RINGING ",
+                "carrier": "CARRIER 9600",
+                "connect": "CONNECT 9600/ARQ",
+                "next": "welcome"
+            }
+        },
+        "welcome": {
+            "content": [
+                {
+                    "type": "ansi",
+                    "src": "data/bbs/welcome.ans",
+                    "reveal": {
+                        "type": "baud",
+                        "rate": 14400
+                    },
+                    "alt": "AIRLOCK, in huge letters over a blue planet rising among stars. The last board before the dark. Node 1 of 1, 2400 to 14400 baud, 555-0199. Your sysop is Mother Hen. All calls are logged. Somebody reads the logs."
+                },
+                {
+                    "type": "prompt",
+                    "prompt": "Enter your handle: ",
+                    "variable": "handle",
+                    "commands": [
+                        {
+                            "command": "outside",
+                            "action": {
+                                "set": {
+                                    "handle": "NOT OUTSIDE"
+                                },
+                                "screen": "logon",
+                                "startTimer": "left"
+                            }
+                        }
+                    ],
+                    "onEnter": {
+                        "screen": "logon",
+                        "startTimer": "left"
+                    }
+                }
+            ]
+        },
+        "logon": {
+            "footer": [
+                {
+                    "left": " {handle}",
+                    "right": "TIME LEFT {left} "
+                }
+            ],
+            "content": [
+                "[gray]Welcome aboard,[/] [white]{handle}[/][gray]. You are caller[/] [yellow]14,203[/][gray].[/]",
+                "",
+                {
+                    "type": "text",
+                    "text": "[white on-blue] LAST CALLERS [/][light-cyan on-blue]today                                                             [/]",
+                    "wrap": false
+                },
+                {
+                    "type": "table",
+                    "columns": [
+                        {
+                            "title": "[green]Handle[/]"
+                        },
+                        {
+                            "title": "[green]Calling from[/]"
+                        },
+                        {
+                            "align": "right",
+                            "title": "[green]On[/]"
+                        },
+                        {
+                            "align": "right",
+                            "title": "[green]Off[/]"
+                        }
+                    ],
+                    "rows": [
+                        [
+                            "[light-cyan]Mother Hen[/]",
+                            "[cyan]right here[/]",
+                            "00:00",
+                            "--:--"
+                        ],
+                        [
+                            "[light-cyan]Vacuum Tubes[/]",
+                            "[cyan]Port Halley[/]",
+                            "18:22",
+                            "19:01"
+                        ],
+                        [
+                            "[light-cyan]Lady Regolith[/]",
+                            "[cyan]Tycho, the bad side[/]",
+                            "19:40",
+                            "20:15"
+                        ],
+                        [
+                            "[light-red]OUTSIDE[/]",
+                            "[light-red]outside[/]",
+                            "21:07",
+                            "[light-red blink]--:--[/]"
+                        ]
+                    ]
+                },
+                "",
+                {
+                    "type": "pause",
+                    "text": "[yellow]-- Press any key --[/]"
+                }
+            ],
+            "next": [
+                {
+                    "after": 0,
+                    "action": {
+                        "screen": "main"
+                    }
+                }
+            ]
+        },
+        "main": {
+            "title": "MAIN MENU",
+            "footer": [
+                {
+                    "left": " {handle}",
+                    "right": "TIME LEFT {left} "
+                }
+            ],
+            "content": [
+                {
+                    "type": "text",
+                    "text": "[white on-blue] AIRLOCK [/][light-cyan on-blue]main menu                                                              [/]",
+                    "wrap": false
+                },
+                "",
+                {
+                    "type": "menu",
+                    "items": [
+                        {
+                            "text": "[dark-gray][[[/][white]M[/][dark-gray]][/][cyan]essage base[/]",
+                            "key": "m",
+                            "action": {
+                                "screen": "messages"
+                            }
+                        },
+                        {
+                            "text": "[dark-gray][[[/][white]F[/][dark-gray]][/][cyan]ile area[/]",
+                            "key": "f",
+                            "action": {
+                                "screen": "files"
+                            }
+                        },
+                        {
+                            "text": "[dark-gray][[[/][white]W[/][dark-gray]][/][cyan]ho's on[/]",
+                            "key": "w",
+                            "action": {
+                                "screen": "who"
+                            }
+                        },
+                        {
+                            "text": "[dark-gray][[[/][white]O[/][dark-gray]][/][cyan]ne-liners[/]",
+                            "key": "o",
+                            "action": {
+                                "screen": "wall"
+                            }
+                        },
+                        {
+                            "text": "[dark-gray][[[/][white]C[/][dark-gray]][/][cyan]hat with the sysop[/]",
+                            "key": "c",
+                            "action": {
+                                "screen": "chat"
+                            }
+                        },
+                        {
+                            "text": "[dark-gray][[[/][white]G[/][dark-gray]][/][cyan]oodbye[/]",
+                            "key": "g",
+                            "action": {
+                                "screen": "bye"
+                            }
+                        }
+                    ]
+                },
+                "",
+                "[dark-gray]4 new messages. 1 caller on. That's you.[/]"
+            ]
+        },
+        "messages": {
+            "parent": "main",
+            "footer": [
+                {
+                    "left": " {handle}",
+                    "right": "TIME LEFT {left} "
+                }
+            ],
+            "content": [
+                {
+                    "type": "text",
+                    "text": "[white on-blue] MESSAGE BASE [/][light-cyan on-blue]General                                                           [/]",
+                    "wrap": false
+                },
+                "",
+                {
+                    "type": "menu",
+                    "items": [
+                        {
+                            "text": "[white]1[/]  [yellow]RULES. There are three. [/]  [light-green]Mother Hen[/]",
+                            "key": "1",
+                            "action": {
+                                "screen": "m1"
+                            }
+                        },
+                        {
+                            "text": "[white]2[/]  [yellow]wtb: 9600 modem         [/]  [light-green]Vacuum Tubes[/]",
+                            "key": "2",
+                            "action": {
+                                "screen": "m2"
+                            }
+                        },
+                        {
+                            "text": "[white]3[/]  [yellow]who keeps knocking      [/]  [light-green]Lady Regolith[/]",
+                            "key": "3",
+                            "action": {
+                                "screen": "m3"
+                            }
+                        },
+                        {
+                            "text": "[white]4[/]  [yellow]re: who keeps knocking  [/]  [light-red]OUTSIDE[/]",
+                            "key": "4",
+                            "action": {
+                                "screen": "m4"
+                            }
+                        },
+                        {
+                            "text": "[dark-gray][[[/][white]Q[/][dark-gray]][/][cyan]uit to main menu[/]",
+                            "key": "q",
+                            "action": {
+                                "screen": "main"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        "m1": {
+            "parent": "messages",
+            "content": [
+                {
+                    "type": "text",
+                    "text": "[white on-blue] MESSAGE 1 of 4 [/][light-cyan on-blue]General                                                         [/]",
+                    "wrap": false
+                },
+                "[green]From:[/] [light-green]Mother Hen[/]",
+                "[green]  To:[/] [light-green]ALL[/]",
+                "[green]Subj:[/] [yellow]RULES. There are three.[/]",
+                "[green]Date:[/] [gray]11-02[/]",
+                {
+                    "type": "rule",
+                    "char": "─",
+                    "className": "dark-gray"
+                },
+                "1. Be nice.",
+                "2. Upload something before you download everything.",
+                "3. If the board asks you to open the outer door, it is not me. I have a key.",
+                "",
+                {
+                    "type": "rule",
+                    "char": "─",
+                    "className": "dark-gray"
+                },
+                {
+                    "type": "menu",
+                    "items": [
+                        {
+                            "text": "[dark-gray][[[/][white]N[/][dark-gray]][/][cyan]ext message[/]",
+                            "key": "n",
+                            "action": {
+                                "screen": "m2"
+                            }
+                        },
+                        {
+                            "text": "[dark-gray][[[/][white]M[/][dark-gray]][/][cyan]essage list[/]",
+                            "key": "m",
+                            "action": {
+                                "screen": "messages"
+                            }
+                        },
+                        {
+                            "text": "[dark-gray][[[/][white]Q[/][dark-gray]][/][cyan]uit to main menu[/]",
+                            "key": "q",
+                            "action": {
+                                "screen": "main"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        "m2": {
+            "parent": "messages",
+            "content": [
+                {
+                    "type": "text",
+                    "text": "[white on-blue] MESSAGE 2 of 4 [/][light-cyan on-blue]General                                                         [/]",
+                    "wrap": false
+                },
+                "[green]From:[/] [light-green]Vacuum Tubes[/]",
+                "[green]  To:[/] [light-green]ALL[/]",
+                "[green]Subj:[/] [yellow]wtb: 9600 modem[/]",
+                "[green]Date:[/] [gray]11-14[/]",
+                {
+                    "type": "rule",
+                    "char": "─",
+                    "className": "dark-gray"
+                },
+                "Mine makes the noise but nobody answers any more. Well. Somebody answers.",
+                "",
+                "Will trade two boxes of floppies and a very good spanner.",
+                "",
+                {
+                    "type": "rule",
+                    "char": "─",
+                    "className": "dark-gray"
+                },
+                {
+                    "type": "menu",
+                    "items": [
+                        {
+                            "text": "[dark-gray][[[/][white]N[/][dark-gray]][/][cyan]ext message[/]",
+                            "key": "n",
+                            "action": {
+                                "screen": "m3"
+                            }
+                        },
+                        {
+                            "text": "[dark-gray][[[/][white]M[/][dark-gray]][/][cyan]essage list[/]",
+                            "key": "m",
+                            "action": {
+                                "screen": "messages"
+                            }
+                        },
+                        {
+                            "text": "[dark-gray][[[/][white]Q[/][dark-gray]][/][cyan]uit to main menu[/]",
+                            "key": "q",
+                            "action": {
+                                "screen": "main"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        "m3": {
+            "parent": "messages",
+            "content": [
+                {
+                    "type": "text",
+                    "text": "[white on-blue] MESSAGE 3 of 4 [/][light-cyan on-blue]General                                                         [/]",
+                    "wrap": false
+                },
+                "[green]From:[/] [light-green]Lady Regolith[/]",
+                "[green]  To:[/] [light-green]Mother Hen[/]",
+                "[green]Subj:[/] [yellow]who keeps knocking[/]",
+                "[green]Date:[/] [gray]11-19[/]",
+                {
+                    "type": "rule",
+                    "char": "─",
+                    "className": "dark-gray"
+                },
+                "Hen, your node count is wrong again. It says one line, one caller, and I was",
+                "on with somebody for an hour last night.",
+                "",
+                "Types slowly. Very polite. Wanted to know what the air was like.",
+                "",
+                {
+                    "type": "rule",
+                    "char": "─",
+                    "className": "dark-gray"
+                },
+                {
+                    "type": "menu",
+                    "items": [
+                        {
+                            "text": "[dark-gray][[[/][white]N[/][dark-gray]][/][cyan]ext message[/]",
+                            "key": "n",
+                            "action": {
+                                "screen": "m4"
+                            }
+                        },
+                        {
+                            "text": "[dark-gray][[[/][white]M[/][dark-gray]][/][cyan]essage list[/]",
+                            "key": "m",
+                            "action": {
+                                "screen": "messages"
+                            }
+                        },
+                        {
+                            "text": "[dark-gray][[[/][white]Q[/][dark-gray]][/][cyan]uit to main menu[/]",
+                            "key": "q",
+                            "action": {
+                                "screen": "main"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        "m4": {
+            "parent": "messages",
+            "content": [
+                {
+                    "type": "text",
+                    "text": "[white on-blue] MESSAGE 4 of 4 [/][light-cyan on-blue]General                                                         [/]",
+                    "wrap": false
+                },
+                "[green]From:[/] [light-green]OUTSIDE[/]",
+                "[green]  To:[/] [light-green]{handle}[/]",
+                "[green]Subj:[/] [yellow]re: who keeps knocking[/]",
+                "[green]Date:[/] [gray]11-19[/]",
+                {
+                    "type": "rule",
+                    "char": "─",
+                    "className": "dark-gray"
+                },
+                "HELLO {handle}",
+                "",
+                "I HAVE READ THE RULES. THEY ARE GOOD RULES.",
+                "",
+                "[light-red]I WOULD LIKE TO UPLOAD SOMETHING[/]",
+                "",
+                {
+                    "type": "rule",
+                    "char": "─",
+                    "className": "dark-gray"
+                },
+                {
+                    "type": "menu",
+                    "items": [
+                        {
+                            "text": "[dark-gray][[[/][white]M[/][dark-gray]][/][cyan]essage list[/]",
+                            "key": "m",
+                            "action": {
+                                "screen": "messages"
+                            }
+                        },
+                        {
+                            "text": "[dark-gray][[[/][white]Q[/][dark-gray]][/][cyan]uit to main menu[/]",
+                            "key": "q",
+                            "action": {
+                                "screen": "main"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        "files": {
+            "parent": "main",
+            "footer": [
+                {
+                    "left": " {handle}",
+                    "right": "TIME LEFT {left} "
+                }
+            ],
+            "content": [
+                {
+                    "type": "ansi",
+                    "src": "data/bbs/files.ans",
+                    "alt": "Files, in big blue letters"
+                },
+                "",
+                {
+                    "type": "table",
+                    "columns": [
+                        {
+                            "title": "[green]Name[/]"
+                        },
+                        {
+                            "align": "right",
+                            "title": "[green]Bytes[/]"
+                        },
+                        {
+                            "title": "[green]Date[/]"
+                        },
+                        {
+                            "title": "[green]Description[/]"
+                        }
+                    ],
+                    "rows": [
+                        [
+                            "[yellow]PRESSURE.ZIP[/]",
+                            "[green]22039[/]",
+                            "[cyan]10-07[/]",
+                            "Door seal calculator. Now with fewer leaks."
+                        ],
+                        [
+                            "[yellow]LANDER2.ZIP[/]",
+                            "[green]170907[/]",
+                            "[cyan]10-21[/]",
+                            "Moon lander with sound! Beeps when you crash."
+                        ],
+                        [
+                            "[yellow]KNOCKING.VOC[/]",
+                            "[green]52639[/]",
+                            "[cyan]11-18[/]",
+                            "Recorded off the hull. Three knocks. Pause."
+                        ],
+                        [
+                            "[light-red]OPENME.EXE[/]",
+                            "[green]0[/]",
+                            "[light-red]11-19[/]",
+                            "[light-red]Uploaded by OUTSIDE. Please.[/]"
+                        ]
+                    ]
+                },
+                "",
+                "[dark-gray]Your ratio is 0:0. Downloads are off until you upload something.[/]",
+                "",
+                {
+                    "type": "menu",
+                    "items": [
+                        {
+                            "text": "[dark-gray][[[/][white]Q[/][dark-gray]][/][cyan]uit to main menu[/]",
+                            "key": "q",
+                            "action": {
+                                "screen": "main"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        "who": {
+            "parent": "main",
+            "footer": [
+                {
+                    "left": " {handle}",
+                    "right": "TIME LEFT {left} "
+                }
+            ],
+            "content": [
+                {
+                    "type": "text",
+                    "text": "[white on-blue] WHO'S ON [/][light-cyan on-blue]1 line                                                                [/]",
+                    "wrap": false
+                },
+                "",
+                "[white]Node 1[/]  [light-cyan]{handle}[/]  [gray]reading this[/]",
+                {
+                    "type": "text",
+                    "text": "[white]Node 1[/]  [light-red]OUTSIDE[/]  [gray]reading this[/]",
+                    "reveal": {
+                        "type": "baud",
+                        "rate": 110
+                    }
+                },
+                "",
+                {
+                    "type": "menu",
+                    "items": [
+                        {
+                            "text": "[dark-gray][[[/][white]Q[/][dark-gray]][/][cyan]uit to main menu[/]",
+                            "key": "q",
+                            "action": {
+                                "screen": "main"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        "wall": {
+            "parent": "main",
+            "footer": [
+                {
+                    "left": " {handle}",
+                    "right": "TIME LEFT {left} "
+                }
+            ],
+            "content": [
+                {
+                    "type": "text",
+                    "text": "[white on-blue] ONE-LINERS [/][light-cyan on-blue]the wall                                                            [/]",
+                    "wrap": false
+                },
+                "",
+                "[light-magenta]Vacuum Tubes[/]   in space no one can hear your modem",
+                "[light-green]Lady Regolith[/]  first!!1",
+                "[light-cyan]Mother Hen[/]     this is why we can't have nice airlocks",
+                "[light-green]Lady Regolith[/]  second",
+                "[light-red]OUTSIDE[/]        IT IS COLD BUT THE VIEW IS NICE",
+                "",
+                {
+                    "type": "menu",
+                    "items": [
+                        {
+                            "text": "[dark-gray][[[/][white]Q[/][dark-gray]][/][cyan]uit to main menu[/]",
+                            "key": "q",
+                            "action": {
+                                "screen": "main"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        "chat": {
+            "parent": "main",
+            "footer": [
+                {
+                    "left": " {handle}",
+                    "right": "TIME LEFT {left} "
+                }
+            ],
+            "reveal": "teletype",
+            "content": [
+                {
+                    "type": "text",
+                    "text": "[white on-blue] CHAT [/][light-cyan on-blue]paging the sysop                                                          [/]",
+                    "wrap": false
+                },
+                "",
+                {
+                    "type": "spinner",
+                    "label": "Paging Mother Hen ",
+                    "duration": 2500,
+                    "style": "dots"
+                },
+                {
+                    "type": "conversation",
+                    "speaker": "[yellow]Mother Hen:[/] ",
+                    "start": "hi",
+                    "nodes": {
+                        "hi": {
+                            "say": "it's late, {handle}. what's broken?",
+                            "replies": [
+                                {
+                                    "text": "Who is OUTSIDE?",
+                                    "next": "who",
+                                    "once": true
+                                },
+                                {
+                                    "text": "Is there really only one line?",
+                                    "next": "line",
+                                    "once": true
+                                },
+                                {
+                                    "text": "Nothing. Goodnight, Hen.",
+                                    "next": "night"
+                                }
+                            ]
+                        },
+                        "who": {
+                            "say": [
+                                "long-time caller. never logs off.",
+                                "pays in uploads. I don't open them."
+                            ],
+                            "replies": [
+                                {
+                                    "text": "...",
+                                    "next": "hi"
+                                }
+                            ]
+                        },
+                        "line": {
+                            "say": [
+                                "one line, one modem. I can see it from here.",
+                                "the light's on.",
+                                "it's been on since before you called."
+                            ],
+                            "replies": [
+                                {
+                                    "text": "...",
+                                    "next": "hi"
+                                }
+                            ]
+                        },
+                        "night": {
+                            "say": "night. check the door on your way out.",
+                            "replies": [
+                                {
+                                    "text": "Back to the menu",
+                                    "action": {
+                                        "screen": "main"
+                                    }
+                                },
+                                {
+                                    "text": "Hang up",
+                                    "action": {
+                                        "screen": "bye"
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        "bye": {
+            "content": [
+                {
+                    "type": "ansi",
+                    "src": "data/bbs/goodbye.ans",
+                    "alt": "So long, in huge letters among stars. Thanks for calling Airlock. Mind the step."
+                },
+                "",
+                "[dark-gray]+++[/]",
+                "ATH0",
+                {
+                    "type": "text",
+                    "text": "NO CARRIER",
+                    "reveal": "glitch"
+                },
+                "",
+                {
+                    "type": "menu",
+                    "items": [
+                        {
+                            "text": "Redial",
+                            "key": "r",
+                            "action": {
+                                "restart": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        "timeup": {
+            "content": [
+                "",
+                "[light-red]Your time is up for today.[/] The sysop's phone bill thanks you.",
+                "",
+                "NO CARRIER",
+                "",
+                {
+                    "type": "menu",
+                    "items": [
+                        {
+                            "text": "Redial",
+                            "key": "r",
+                            "action": {
+                                "restart": true
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    }
+}

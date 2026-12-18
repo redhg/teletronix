@@ -13,7 +13,7 @@ autocomplete in your editor, point `$schema` at
 - **Variables:** [Variables](#variables), [Condition](#condition), [Variable tests](#variable-tests), [Comparison](#comparison), [All](#all), [Any](#any), [Not](#not), [Set](#set), [Add](#add), [Random](#random), [Pick](#pick), [Timers](#timers), [Timer](#timer)
 - **Elements:** [Content](#content), [Text](#text), [Link](#link), [Menu](#menu), [Menu item](#menu-item), [Toggle](#toggle), [Choice](#choice), [Choice markers](#choice-markers), [Prompt](#prompt), [Prompt command](#prompt-command), [Login element](#login-element), [Shell element](#shell-element), [Shell command](#shell-command), [Shell folder](#shell-folder), [Shell file](#shell-file), [Shell program](#shell-program), [Shell folder settings](#shell-folder-settings), [Login account](#login-account), [Number](#number), [Number rule](#number-rule), [Timer element](#timer-element), [Bitmap](#bitmap), [Video](#video), [Mosaic](#mosaic), [Mosaic tile](#mosaic-tile), [Mosaic overlay](#mosaic-overlay), [Blend](#blend), [Blend with a color](#blend-with-a-color), [Image reveal](#image-reveal), [Image reveal options](#image-reveal-options), [ANSI art](#ansi-art), [ASCII image](#ascii-image), [Progress](#progress), [Progress outcome](#progress-outcome), [Delayed action](#delayed-action), [Progress interrupt](#progress-interrupt), [Hex dump](#hex-dump), [Hex dump highlight](#hex-dump-highlight), [Byte range](#byte-range), [Hex dump exit](#hex-dump-exit), [Decrypt element](#decrypt-element), [Log](#log), [Star map](#star-map), [Star map marker](#star-map-marker), [Star map route](#star-map-route), [Conversation](#conversation), [Conversation part](#conversation-part), [Conversation reply](#conversation-reply), [Spinner](#spinner), [Spinner interrupt](#spinner-interrupt), [Counter](#counter), [Checklist](#checklist), [Checklist item](#checklist-item), [Checklist item options](#checklist-item-options), [Power off](#power-off), [Crash element](#crash-element), [Visual](#visual), [Visual level](#visual-level), [Slider](#slider), [Slider rule](#slider-rule), [Meter](#meter), [Meter range](#meter-range), [Table](#table), [Table column](#table-column), [Section](#section), [Section markers](#section-markers), [Columns](#columns), [Carousel](#carousel), [Frames](#frames), [Frame](#frame), [Tree](#tree), [Tree item](#tree-item), [Tree markers](#tree-markers), [Pause](#pause), [Rule](#rule), [Breadcrumb](#breadcrumb), [Buttons](#buttons), [Button](#button)
 - **Dialogs:** [Alert](#alert), [Confirm](#confirm), [Confirm button](#confirm-button), [Cancel button](#cancel-button)
-- **Appearance:** [Theme](#theme), [Custom theme](#custom-theme), [Sound](#sound), [Sound options](#sound-options), [Sound recipe](#sound-recipe), [Audio file](#audio-file), [Pointer image](#pointer-image), [Sound voices](#sound-voices), [Key click voice](#key-click-voice), [Glitch voice](#glitch-voice), [Static burst voice](#static-burst-voice), [Static hiss voice](#static-hiss-voice), [Select voice](#select-voice), [Slider tick voice](#slider-tick-voice), [Dialog voice](#dialog-voice), [Alert voice](#alert-voice), [Error voice](#error-voice), [CRT hum voice](#crt-hum-voice)
+- **Appearance:** [Theme](#theme), [Custom theme](#custom-theme), [Sound](#sound), [Sound options](#sound-options), [Sound recipe](#sound-recipe), [Audio file](#audio-file), [Pointer image](#pointer-image), [Sound voices](#sound-voices), [Key click voice](#key-click-voice), [Glitch voice](#glitch-voice), [Static burst voice](#static-burst-voice), [Static hiss voice](#static-hiss-voice), [Select voice](#select-voice), [Slider tick voice](#slider-tick-voice), [Dialog voice](#dialog-voice), [Alert voice](#alert-voice), [Error voice](#error-voice), [Modem voice](#modem-voice), [CRT hum voice](#crt-hum-voice)
 - **Effects:** [Effects](#effects), [Scanlines](#scanlines), [Static](#static), [Bloom](#bloom), [Vignette](#vignette), [Flicker](#flicker), [Fringe](#fringe)
 - **Shared types:** [Action](#action), [Action case](#action-case), [View](#view), [View options](#view-options), [Mosaic view](#mosaic-view), [Reveal](#reveal), [Teletype reveal](#teletype-reveal), [Glitch reveal](#glitch-reveal), [Baud reveal](#baud-reveal), [Instant reveal](#instant-reveal), [Transition](#transition), [No transition](#no-transition), [Glitch transition](#glitch-transition), [Fade transition](#fade-transition), [Static transition](#static-transition)
 
@@ -354,7 +354,7 @@ A message coming in: a signal locking on, the message typing in slowly through s
 
 ### Modem (`"type": "modem"`)
 
-Dialling in: the modem's commands, a dialling spinner, a crackling handshake, and CONNECT, then the screen's own content (a BBS's welcome, say), or on to next
+Dialling in: the modem's commands, a dialling spinner, a screeching handshake, and CONNECT, then the screen's own content (a BBS's welcome, say), or on to next
 
 | Property | Type | Default | Description |
 |---|---|---|---|
@@ -362,8 +362,8 @@ Dialling in: the modem's commands, a dialling spinner, a crackling handshake, an
 | `ok` | string | `"OK"` | The modem's answer |
 | `dial` | string | `"ATDT 555-0199"` | The dial command, with the number |
 | `dialing` | string \| `false` | `"DIALING "` | A spinner's label while it dials, or false for none |
-| `carrier` | string \| `false` | `"CARRIER DETECTED"` | The handshake: a line that glitches in, crackling, or false for none |
-| `handshake` | number, > 0 | `2500` | Milliseconds the handshake takes |
+| `carrier` | string \| `false` | `"CARRIER DETECTED"` | The handshake: a line that glitches in, screeching, or false for none |
+| `handshake` | number, > 0 | `5000` | Milliseconds the handshake takes |
 | `connect` | string \| `false` | `"CONNECT 2400"` | The line once it's connected, or false for none |
 | `pause` | boolean \| string | `false` | Wait for a key press (or a tap) at the end, with a line of text: true for "PRESS ANY KEY TO CONTINUE", or the text to show |
 | `next` | id | stay | The screen to go to once it has connected |
@@ -733,7 +733,7 @@ A block of text. A bare string is shorthand for this.
 | `align` | `"left"` \| `"center"` \| `"right"` | the screen's, or "left" | Where the text sits across the screen: "left", "center" or "right". Centered and right-aligned text moves as one block, so its lines keep their shape (e.g. ASCII art): the widest line decides where every line starts |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="link"></a>
@@ -750,7 +750,7 @@ Clickable text that navigates to a screen or opens a dialog
 | `align` | `"left"` \| `"center"` \| `"right"` | the screen's, or "left" | Where the text sits across the screen: "left", "center" or "right". Centered and right-aligned text moves as one block, so its lines keep their shape (e.g. ASCII art): the widest line decides where every line starts |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="menu"></a>
@@ -765,7 +765,7 @@ A list of choices, like a BIOS or DOS menu: the highlighted item is marked, <up>
 | `marker` | string | `">"` | Shown before the highlighted item |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="menu-item"></a>
@@ -796,7 +796,7 @@ Text that cycles through states when clicked. It remembers its state when you co
 | `align` | `"left"` \| `"center"` \| `"right"` | the screen's, or "left" | Where the text sits across the screen: "left", "center" or "right". Centered and right-aligned text moves as one block, so its lines keep their shape (e.g. ASCII art): the widest line decides where every line starts |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="choice"></a>
@@ -819,7 +819,7 @@ Options shown side by side: one chosen, like radio buttons, or with multiple, an
 | `align` | `"left"` \| `"center"` \| `"right"` | the screen's, or "left" | Where the text sits across the screen: "left", "center" or "right". Centered and right-aligned text moves as one block, so its lines keep their shape (e.g. ASCII art): the widest line decides where every line starts |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="choice-markers"></a>
@@ -848,7 +848,7 @@ A command line. Typed commands navigate, open dialogs or change variables; it ca
 | `unknown` | string | `"Unknown command."` | Shown when the input matches no command |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="prompt-command"></a>
@@ -885,7 +885,7 @@ A login: a username and a password (shown as *), checked against its accounts. W
 | `onLocked` | [Action](#action) |  | What happens when it locks (it stays locked, whatever happens) |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="shell-element"></a>
@@ -906,7 +906,7 @@ A command line over a little computer of your own: files and folders to list, re
 | `exit` | [Action](#action) |  | What "exit" does (without one, exit isn't a command) |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="shell-command"></a>
@@ -1002,7 +1002,7 @@ A prompt that only takes whole numbers: a keypad, a door code, a fuel setting. O
 | `unknown` | string | `"Invalid entry."` | Shown when the number is outside min and max, or meets no rule and there's no "otherwise" |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="number-rule"></a>
@@ -1036,7 +1036,7 @@ A clock on the screen: a program timer (with "timer"), or a timer of its own, wh
 | `align` | `"left"` \| `"center"` \| `"right"` | the screen's, or "left" | Where the text sits across the screen: "left", "center" or "right". Centered and right-aligned text moves as one block, so its lines keep their shape (e.g. ASCII art): the widest line decides where every line starts |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="bitmap"></a>
@@ -1053,7 +1053,7 @@ An image, revealed with an effect (blocky to sharp, by default), optionally blen
 | `cols` | whole number, ≥ 1 | the image's own width, or the screen's | Its width in character columns, e.g. to line it up with a line of text that many characters long; its height follows, keeping its shape. On a narrower screen, it shrinks to fit |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Image reveal](#image-reveal) | "pixelate", or "instant" when the screen reveals instantly | How the image appears: "pixelate", "raster", "dissolve", "depth", "glitch" or "instant", or { "type", "duration" } to set its speed |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="video"></a>
@@ -1072,7 +1072,7 @@ A video among the text: playing as the screen reaches it, looping and silent by 
 | `expand` | boolean | `true` | A click (or Enter) shows it over the whole window, with its sound, as an action's "view" does |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="mosaic"></a>
@@ -1091,7 +1091,7 @@ Several feeds on one monitor, e.g. a security desk's cameras: images and videos 
 | `expand` | boolean | `true` | Can be shown over the whole window: a click (or Enter) does, or, with tiles that do something when clicked, its [ ⤢ ] |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="mosaic-tile"></a>
@@ -1180,7 +1180,7 @@ Text-mode art from an .ans file, as bulletin boards had: the PC's characters in 
 | `align` | `"left"` \| `"center"` \| `"right"` | the screen's, or "left" | Where the text sits across the screen: "left", "center" or "right". Centered and right-aligned text moves as one block, so its lines keep their shape (e.g. ASCII art): the widest line decides where every line starts |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="ascii-image"></a>
@@ -1200,7 +1200,7 @@ Experimental, a work in progress: its results aren't good enough yet, and how it
 | `align` | `"left"` \| `"center"` \| `"right"` | the screen's, or "left" | Where the text sits across the screen: "left", "center" or "right". Centered and right-aligned text moves as one block, so its lines keep their shape (e.g. ASCII art): the widest line decides where every line starts |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="progress"></a>
@@ -1223,7 +1223,7 @@ A text progress bar that runs from one percentage to another over a set time, th
 | `interrupt` | [Progress interrupt](#progress-interrupt) |  | Makes the bar stop short, at a set point (`at`) or a key press (`key`) |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="progress-outcome"></a>
@@ -1290,7 +1290,7 @@ Bytes as a hex dump: an address, the bytes in hex, and the same bytes as text. F
 | `alt` | string | `"Hex dump, <size> bytes"` | A description, for screen readers |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="hex-dump-highlight"></a>
@@ -1347,7 +1347,7 @@ A message that starts as scrambled characters and resolves, a few at a time, lik
 | `align` | `"left"` \| `"center"` \| `"right"` | the screen's, or "left" | Where the text sits across the screen: "left", "center" or "right". Centered and right-aligned text moves as one block, so its lines keep their shape (e.g. ASCII art): the widest line decides where every line starts |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="log"></a>
@@ -1366,7 +1366,7 @@ A live log: lines that keep arriving, one every so often, like a ship's systems 
 | `rows` | whole number, ≥ 1 | all of them, or 10 when it loops | Keep only this many of the latest lines, the oldest going as new ones come |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="star-map"></a>
@@ -1391,7 +1391,7 @@ A star map: stars, planets, stations and ships (some moving with variables), rou
 | `status` | string |  | With cursor, a line under the map: {target} is the picked marker's label, {sector} its sector, {x} and {y} where it is, and {distance} how far it is from the "you" marker |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="star-map-marker"></a>
@@ -1442,7 +1442,7 @@ A conversation with a computer: it says something, the player picks a numbered r
 | `speed` | number, ≥ 0 | `25` | Milliseconds per character as the computer speaks |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="conversation-part"></a>
@@ -1489,7 +1489,7 @@ A line that spins while something seems to happen: for a set time, or until a ke
 | `interrupt` | [Spinner interrupt](#spinner-interrupt) |  | A key that aborts it, showing its text and running its action |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="spinner-interrupt"></a>
@@ -1523,7 +1523,7 @@ A number that counts up (or down) quickly to a target, like a computer's memory 
 | `align` | `"left"` \| `"center"` \| `"right"` | the screen's, or "left" | Where the text sits across the screen: "left", "center" or "right". Centered and right-aligned text moves as one block, so its lines keep their shape (e.g. ASCII art): the widest line decides where every line starts |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="checklist"></a>
@@ -1542,7 +1542,7 @@ Lines that appear one at a time, each followed after a moment by a status such a
 | `align` | `"left"` \| `"center"` \| `"right"` | the screen's, or "left" | Where the text sits across the screen: "left", "center" or "right". Centered and right-aligned text moves as one block, so its lines keep their shape (e.g. ASCII art): the widest line decides where every line starts |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="checklist-item"></a>
@@ -1580,7 +1580,7 @@ Switches the screen off like an old CRT: the picture collapses to a bright line,
 | `duration` | number, > 0 | `900` | Milliseconds the picture takes to collapse |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="crash-element"></a>
@@ -1595,7 +1595,7 @@ The whole window fills with garbage that never stops changing, like a computer t
 | `fragments` | string[] | the lines of the screen before, as if it had broken apart | Bits of text scattered through the noise |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="visual"></a>
@@ -1622,7 +1622,7 @@ Line art that moves, drawn in the screen's colors: an oscilloscope, a chart, a r
 | `level` | [Visual level](#visual-level) |  | A number variable it follows as it changes: a waveform's height, the level a chart wanders around, how many blips a radar shows, or how fast a wireframe turns |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="visual-level"></a>
@@ -1660,7 +1660,7 @@ A bar the player sets by dragging, or with the arrow keys. It remembers its valu
 | `variable` | id |  | A number variable that holds the slider's value. It starts from the variable's value, instead of value. |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="slider-rule"></a>
@@ -1698,7 +1698,7 @@ A gauge: a bar showing a number variable or a timer, which moves whenever it cha
 | `on` | [Meter range](#meter-range)[] |  | Classes for ranges of values; every range the value is in adds its own |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="meter-range"></a>
@@ -1729,7 +1729,7 @@ Rows and columns of text, laid out in character columns: a crew manifest, a carg
 | `align` | `"left"` \| `"center"` \| `"right"` | the screen's, or "left" | Where the text sits across the screen: "left", "center" or "right". Centered and right-aligned text moves as one block, so its lines keep their shape (e.g. ASCII art): the widest line decides where every line starts |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="table-column"></a>
@@ -1760,7 +1760,7 @@ A header that expands and collapses the elements under it. Expanding reveals the
 | `content` | [Content](#content)[] | **required** | The elements shown when expanded, revealed in order like a screen's. They can include other sections. |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="section-markers"></a>
@@ -1789,7 +1789,7 @@ Lays elements out in columns on the character grid, e.g. a long list of links. E
 | `content` | [Content](#content)[] | **required** | The elements, revealed in order and laid out in the columns |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="carousel"></a>
@@ -1811,7 +1811,7 @@ Slides shown one at a time, like records on a terminal: flipped with its ◄ PRE
 | `variable` | id |  | A number variable that holds the slide showing, from 1, e.g. to show a link once the last has been seen. Setting it flips the carousel. |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="frames"></a>
@@ -1827,7 +1827,7 @@ Panels side by side, each revealing its own content at the same time as the othe
 | `minWidth` | whole number, ≥ 5 | `20` | The narrowest a frame can be, in characters: on a narrower screen, the frames stack, each the whole width |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="frame"></a>
@@ -1848,7 +1848,7 @@ A frame: a panel of its own, which scrolls by itself
 | `content` | [Content](#content)[] |  | Its elements, revealed in order, like a screen's (or see screen) |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="tree"></a>
@@ -1865,7 +1865,7 @@ A tree of items, like a file browser: folders open and close, and items open the
 | `current` | string | `" ◄"` | After the item showing in the frame |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="tree-item"></a>
@@ -1907,7 +1907,7 @@ Stops the screen's reveal and shows a line of text until the player presses a ke
 | `align` | `"left"` \| `"center"` \| `"right"` | the screen's, or "left" | Where the text sits across the screen: "left", "center" or "right". Centered and right-aligned text moves as one block, so its lines keep their shape (e.g. ASCII art): the widest line decides where every line starts |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="rule"></a>
@@ -1927,7 +1927,7 @@ A horizontal rule: a line across the screen (or a section or column) of any char
 | `align` | `"left"` \| `"center"` \| `"right"` | the screen's, or "left" | Where the text sits across the screen: "left", "center" or "right". Centered and right-aligned text moves as one block, so its lines keep their shape (e.g. ASCII art): the widest line decides where every line starts |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="breadcrumb"></a>
@@ -1942,7 +1942,7 @@ Where the player is, following screens' parents (see a screen's "parent" and "ti
 | `align` | `"left"` \| `"center"` \| `"right"` | the screen's, or "left" | Where the text sits across the screen: "left", "center" or "right". Centered and right-aligned text moves as one block, so its lines keep their shape (e.g. ASCII art): the widest line decides where every line starts |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="buttons"></a>
@@ -1958,7 +1958,7 @@ A row of buttons, drawn as [ LABEL ]: each only as wide as its label, pressed wi
 | `align` | `"left"` \| `"center"` \| `"right"` | the screen's, or "left" | Where the text sits across the screen: "left", "center" or "right". Centered and right-aligned text moves as one block, so its lines keep their shape (e.g. ASCII art): the widest line decides where every line starts |
 | `className` | string |  | Space-separated CSS classes, e.g. "alert" |
 | `reveal` | [Reveal](#reveal) | the screen's reveal | How this element's text appears |
-| `sound` | id |  | A sound from the program's sounds, played as the element starts to appear |
+| `sound` | id |  | A sound from the program's sounds, or a built-in one ("modem-dial", "modem-handshake"), played as the element starts to appear |
 | `if` | [Condition](#condition) |  | Show the element only if this holds when the screen starts |
 
 <a id="button"></a>
@@ -2157,6 +2157,7 @@ Adjustments to Teletronix's own sounds, overriding their defaults. Tune them by 
 | `dialog` | [Dialog voice](#dialog-voice) |  | Dialog: A dialog opening |
 | `alert` | [Alert voice](#alert-voice) |  | Alert: A dialog with the "alert" class opening |
 | `error` | [Error voice](#error-voice) |  | Error: A command the prompt doesn't know |
+| `modem` | [Modem voice](#modem-voice) |  | Modem: Dialing and connecting: the "modem-dial" and "modem-handshake" sounds |
 | `hum` | [CRT hum voice](#crt-hum-voice) |  | CRT hum: Mains hum and flyback whine, all the time (when turned on) |
 
 <a id="key-click-voice"></a>
@@ -2282,6 +2283,17 @@ Error: A command the prompt doesn't know
 | `length` | number, 0.001–1 | `0.18` | Length (s) |
 | `level` | number, 0–1 | `0.08` | Level |
 | `wave` | `"square"` \| `"sine"` \| `"triangle"` \| `"sawtooth"` | `"square"` | Wave |
+
+<a id="modem-voice"></a>
+
+### Modem voice
+
+Modem: Dialing and connecting: the "modem-dial" and "modem-handshake" sounds
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `dialLevel` | number, 0–1 | `0.07` | Dialing level |
+| `level` | number, 0–1 | `0.12` | Handshake level |
 
 <a id="crt-hum-voice"></a>
 

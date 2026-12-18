@@ -29,6 +29,7 @@ Programs live in `public/data/`. Pick one with `?data=<name>`; without one, it's
 `?data=ypsilon14` runs *The Haunting of Ypsilon-14*, converted from Phosphor. `?data=tape7` runs
 *Tape 7*, a short mystery on a VCR: a space station's tape archive, its security cameras, and
 what happened at 03:14 (for the GM: [Running Tape 7](docs/at-the-table.md#running-tape-7)).
+`?data=airlock` dials into *Airlock BBS*, a bulletin board with ANSI art painting in at modem speed.
 `#<screen>` starts on that screen instead of the start screen, e.g.
 <http://localhost:5173/?data=sample#home>, and changing it jumps there: handy while writing one.
 

@@ -98,6 +98,29 @@ shows an `.ans` file, the art bulletin boards greeted their callers with: the PC
 For a PC's text screen around it, give the screen `"theme": "pc", "lineSpacing": 1, "columns": 80`
 (see [Appearance](look-and-sound.md#appearance)).
 
+## Bulletin boards
+A BBS to dial into is ordinary screens, with a PC's look and a modem's speed for the whole program:
+
+```json
+"config": { "name": "Airlock BBS", "theme": "pc", "lineSpacing": 1, "columns": 80, "reveal": { "type": "baud", "rate": 9600 } },
+"screens": {
+    "dial": { "reveal": "teletype", "preset": { "type": "modem", "connect": "CONNECT 9600", "next": "welcome" } },
+    "welcome": { "content": [
+        { "type": "ansi", "src": "data/bbs/welcome.ans", "alt": "AIRLOCK, in big letters over a planet" },
+        { "type": "menu", "items": [
+            { "text": "[white]M[/]essages", "key": "m", "action": { "screen": "messages" } },
+            { "text": "[white]G[/]oodbye", "key": "g", "action": { "screen": "bye" } }
+        ] }
+    ] }
+}
+```
+
+In a program with another look, give the board's screens the `theme`, `lineSpacing`, `columns` and
+`reveal` instead. The **Airlock BBS** demo (`?data=airlock`, `public/data/airlock.json`) is a whole
+one: last callers, messages, files, one-liners, a chat with the sysop, and a
+[timer](programs.md#timers) for the time left. Lines padded out to 80 characters, like its title
+bars, should have `"wrap": false`, so a phone cuts them off rather than wrapping them.
+
 ## ASCII art
 For art drawn by hand, put it in a text file and give a text element its `src`: no escaping,
 and it's shown exactly as written (with `"wrap": false`, and `align` to place it). Like any
@@ -700,7 +723,7 @@ also be written out by hand. See [the reference](reference.md#presets) for every
 | `"decrypt"` | A message [decrypting](#decrypting): a `title`, then the `text` with a progress `bar` (its label, or `false` for none), going on to `next` after `after` milliseconds. With `failAt`, it fails partway, going to `failNext`. It takes the decrypt element's other settings too. |
 | `"countdown"` | A self-destruct sequence: a blinking warning `title` and a `message`, then the time counting down from `seconds` in big digits (unless `"big": false`), going to `next` at zero. With a `code`, the player can type it at a `prompt` to abort, going to `aborted`; a wrong one shows `wrong`. |
 | `"transmission"` | A message coming in: a `title`, a spinner while the signal locks on (`acquire`, or `false`), an optional `from` line, then the `text` typing in slowly (`speed`, in milliseconds per character) through static and flicker (unless `"noise": false`), and a `signoff`. Like boot, it can `pause` and go on to `next`. |
-| `"modem"` | Dialling in: the `init` command answered `ok`, the `dial` command, a `dialing` spinner, a `carrier` line that glitches in with a crackle (over `handshake` milliseconds), and `connect`, then the screen's own `content`, e.g. a bulletin board's welcome. Each step can be changed or left out with `false`. Like boot, it can `pause` and go on to `next`. |
+| `"modem"` | Dialling in: the `init` command answered `ok`, the `dial` command, a `dialing` spinner, a `carrier` line that glitches in to the screech of two modems connecting (over `handshake` milliseconds), and `connect`, then the screen's own `content`, e.g. a bulletin board's welcome. Each step can be changed or left out with `false`. Like boot, it can `pause` and go on to `next`. |
 | `"inbox"` | An inbox: a `title`, column headings (`labels`, or `false`), then the `messages` (`from`, `subject`, `date`, `body`, and `unread`, marked with `*`), each a [section](#sections) that opens to show its body, and loses its unread mark once read. The screen's own `content` (e.g. a link back) goes after it. |
 | `"directory"` | A directory listing of `entries` (`name`, `size`, `date`, `dir` for folders), DOS style (`"style": "dos"`, the default: the `volume` and `path`, `<DIR>`, and a `total` of files and bytes) or Unix style (`"unix"`: `ls -l`, with permissions). Entries with an `action` are links, e.g. to a text file's screen or a hex editor. |
 | `"shell"` | A [shell](#shells) under a start-up `banner` (or `false` for none), where `exit` goes to `next` (default: the start screen). It takes the shell's other settings: `style`, `files`, `commands`, `prompt` and `unknown`. |

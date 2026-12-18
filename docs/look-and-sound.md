@@ -125,6 +125,12 @@ appear) and on dialogs (instead of the usual beep). A sound named `key`, `select
 `dialog` or `alert` replaces Teletronix's own sound of that kind. Design sounds in the editor
 (**Sounds**). Every sound name is checked when the program loads.
 
+Two sounds are built in, to use by name wherever a sound can go: `"modem-dial"` (a dial tone, the
+digits in the element's text as touch tones, and a ring) and `"modem-handshake"` (two modems
+screeching at each other, for as long as the element takes to reveal). The `"modem"`
+[preset](elements.md#presets) uses both. Skipping, or leaving the screen, hangs up. A sound of your
+own with the same name plays instead.
+
 ## Audio files and ambience
 A sound can be an audio file instead (MP3, OGG, WAV or M4A): put it in `public/data/audio/`, and
 name it in `sounds` with `src`, relative to the page, and how loud it plays (`volume`, from 0 to 1,

@@ -16,6 +16,7 @@ import "./terminal.css";
 const DEMOS = [
     { name: "sample", title: "TELETRONIX SAMPLE", about: "EVERY FEATURE, ONE AT A TIME" },
     { name: "tape7", title: "TAPE 7", about: "A SHORT MYSTERY, ON A VCR" },
+    { name: "airlock", title: "AIRLOCK BBS", about: "A BULLETIN BOARD TO DIAL INTO" },
     { name: "ypsilon14", title: "THE HAUNTING OF YPSILON-14", about: "A MOTHERSHIP MODULE" },
 ];
 

@@ -618,7 +618,7 @@ export const MODEM_DEFAULTS = {
     dialing: "DIALING ",
     carrier: "CARRIER DETECTED",
     connect: "CONNECT 2400",
-    handshake: 2500,
+    handshake: 5000,
 };
 
 export const ModemPresetSchema = z
@@ -638,7 +638,7 @@ export const ModemPresetSchema = z
                 description: `The dial command, with the number (default: "${MODEM_DEFAULTS.dial}")`,
             }),
         dialing: Line("A spinner's label while it dials", MODEM_DEFAULTS.dialing),
-        carrier: Line("The handshake: a line that glitches in, crackling", MODEM_DEFAULTS.carrier),
+        carrier: Line("The handshake: a line that glitches in, screeching", MODEM_DEFAULTS.carrier),
         handshake: z
             .number()
             .positive()
@@ -658,7 +658,7 @@ export const ModemPresetSchema = z
     })
     .meta({
         description:
-            "Dialling in: the modem's commands, a dialling spinner, a crackling handshake, and " +
+            "Dialling in: the modem's commands, a dialling spinner, a screeching handshake, and " +
             "CONNECT, then the screen's own content (a BBS's welcome, say), or on to next",
     });
 
@@ -1154,7 +1154,7 @@ export function expandPreset(
             return {
                 before: [
                     ...(preset.init === false ? [] : [preset.init, preset.ok]),
-                    preset.dial,
+                    { type: "text", text: preset.dial, sound: "modem-dial" },
                     ...(preset.dialing === false
                         ? []
                         : [
@@ -1162,7 +1162,7 @@ export function expandPreset(
                                   type: "spinner",
                                   label: preset.dialing,
                                   style: "dots",
-                                  duration: 2500,
+                                  duration: 3000,
                               },
                           ]),
                     ...(preset.carrier === false
@@ -1171,6 +1171,7 @@ export function expandPreset(
                               {
                                   type: "text",
                                   text: preset.carrier,
+                                  sound: "modem-handshake",
                                   reveal: { type: "glitch", duration: preset.handshake },
                               },
                           ]),

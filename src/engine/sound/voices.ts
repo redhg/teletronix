@@ -129,6 +129,14 @@ export const VOICE_PARAMS = {
             wave: wave(),
         },
     },
+    modem: {
+        label: "Modem",
+        description: 'Dialing and connecting: the "modem-dial" and "modem-handshake" sounds',
+        params: {
+            dialLevel: level("Dialing level"),
+            level: level("Handshake level"),
+        },
+    },
     hum: {
         label: "CRT hum",
         description: "Mains hum and flyback whine, all the time (when turned on)",
@@ -176,6 +184,7 @@ export const DEFAULT_VOICES: Voices = {
     dialog: { pitch: 660, length: 0.1, level: 0.2, wave: "sine" },
     alert: { from: 440, to: 330, length: 0.15, level: 0.08, wave: "square" },
     error: { pitch: 110, length: 0.18, level: 0.08, wave: "square" },
+    modem: { dialLevel: 0.07, level: 0.12 },
     hum: { mains: 60, mainsLevel: 0.05, harmonicLevel: 0.025, whine: 15734, whineLevel: 0.006 },
 };
 

@@ -125,6 +125,22 @@ export interface AudioFile {
     volume: number;
 }
 
+// ─── Built-in sounds ─────────────────────────────────────────────────────────
+
+/**
+ * Sounds Teletronix makes that a program can use by name, wherever it can name one of its own
+ * (which wins, if it has one of the same name).
+ */
+export const BUILT_IN_SOUNDS = {
+    "modem-dial": "A modem dialing: a dial tone, the digits in the element's text, and a ring",
+    "modem-handshake": "Two modems connecting, for as long as the element takes to reveal",
+} as const;
+
+export type BuiltInSound = keyof typeof BUILT_IN_SOUNDS;
+
+export const isBuiltInSound = (name: string): name is BuiltInSound =>
+    Object.hasOwn(BUILT_IN_SOUNDS, name);
+
 // ─── Cues ────────────────────────────────────────────────────────────────────
 
 /** Moments the engine reports, for the player to turn into sound. */
@@ -137,8 +153,13 @@ export type Cue =
     | { type: "static"; duration: number }
     /** A dialog opening */
     | { type: "dialog"; alert: boolean }
-    /** A sound from the program's sounds, by name */
-    | { type: "sound"; name: string }
+    /**
+     * A sound from the program's sounds (or a built-in one), by name; an element's comes with
+     * its text, and how long it takes to reveal, for the built-in ones
+     */
+    | { type: "sound"; name: string; text?: string; duration?: number }
+    /** Cuts the modem's sounds short: the reveal they went with was skipped, or left */
+    | { type: "hang-up" }
     /** Something chosen without a click, e.g. a button's hotkey */
     | { type: "select" }
     /** An audio file that isn't among the program's sounds (e.g. a GM's), by its address */

@@ -409,14 +409,19 @@ describe("the transmission preset", () => {
 });
 
 describe("the modem preset", () => {
-    it("resets, dials, shakes hands with a crackle, and connects", () => {
+    it("resets, dials, shakes hands, and connects", () => {
         const { content, next } = expanded({ type: "modem", next: "home" });
         expect(content).toMatchObject([
             { type: "text", text: "ATZ" },
             { type: "text", text: "OK" },
-            { type: "text", text: "ATDT 555-0199" },
+            { type: "text", text: "ATDT 555-0199", sound: "modem-dial" },
             { type: "spinner", label: "DIALING " },
-            { type: "text", text: "CARRIER DETECTED", reveal: { type: "glitch", duration: 2500 } },
+            {
+                type: "text",
+                text: "CARRIER DETECTED",
+                sound: "modem-handshake",
+                reveal: { type: "glitch", duration: 5000 },
+            },
             { type: "text", text: "CONNECT 2400" },
         ]);
         expect(next).toEqual([{ after: 1000, action: [{ screen: "home" }] }]);
