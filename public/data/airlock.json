@@ -256,6 +256,13 @@
                             }
                         },
                         {
+                            "text": "[dark-gray][[[/][white]P[/][dark-gray]][/][cyan]age the sysop[/]",
+                            "key": "p",
+                            "action": {
+                                "screen": "page"
+                            }
+                        },
+                        {
                             "text": "[dark-gray][[[/][white]G[/][dark-gray]][/][cyan]oodbye[/]",
                             "key": "g",
                             "action": {
@@ -776,6 +783,87 @@
                             ]
                         }
                     }
+                }
+            ]
+        },
+        "page": {
+            "parent": "main",
+            "footer": [
+                {
+                    "left": " {handle}",
+                    "right": "TIME LEFT {left} "
+                }
+            ],
+            "content": [
+                {
+                    "type": "text",
+                    "text": "[white on-blue] PAGE THE SYSOP [/][light-cyan on-blue]live, if anyone's there                                         [/]",
+                    "wrap": false
+                },
+                "",
+                "[dark-gray]The bell is ringing in the other room. Type[/] /Q [dark-gray]to give up.[/]",
+                "",
+                {
+                    "type": "chat",
+                    "name": "sysop",
+                    "speakers": [
+                        "Mother Hen",
+                        "OUTSIDE"
+                    ],
+                    "commands": [
+                        {
+                            "command": [
+                                "/q",
+                                "/quit",
+                                "/bye"
+                            ],
+                            "action": {
+                                "screen": "main"
+                            }
+                        }
+                    ],
+                    "wait": 6000,
+                    "noAnswer": "[dark-gray]The sysop isn't answering. Leave it a while, or type[/] /Q [dark-gray]for the menu.[/]",
+                    "reveal": {
+                        "type": "baud",
+                        "rate": 1200
+                    },
+                    "onEnd": {
+                        "screen": "dropped"
+                    }
+                }
+            ]
+        },
+        "dropped": {
+            "content": [
+                "",
+                {
+                    "type": "text",
+                    "text": "NO CARRIER",
+                    "reveal": "glitch"
+                },
+                "",
+                "[dark-gray]The line was cut at the other end.[/]",
+                "",
+                {
+                    "type": "menu",
+                    "items": [
+                        {
+                            "text": "REDIAL",
+                            "key": "r",
+                            "action": {
+                                "restart": true
+                            }
+                        },
+                        {
+                            "text": "QUIT",
+                            "key": "q",
+                            "action": {
+                                "screen": "dos",
+                                "resetTimer": "left"
+                            }
+                        }
+                    ]
                 }
             ]
         },

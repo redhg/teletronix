@@ -35,6 +35,42 @@ on the demos, and turn reveals and transitions off (reduced motion) unless the t
 about them. The shipped programs are covered by a crawl that follows every link in them.
 Every new feature gets tests.
 
+## Answering chats
+What answers a [chat](elements.md#chats) is a `ChatResponder` (`src/engine/runtime/chats.ts`): whether
+it's there, a way to tell it what the player says, and the replies it gives back. The engine knows
+nothing else about it. `src/remote/chat-responder.ts` is the one there is: it carries a chat over
+the session, to a GM's panel, or to anything else that opens the session as a GM does. The
+messages are in `src/remote/protocol.ts`; the relay passes them on without reading them.
+
+| Message | From | What it says |
+| --- | --- | --- |
+| `chat-open` | Player | The chat has started, or where it's got to: `lines`, `incomplete`, `last` |
+| `chat-say` | Player | The player said something |
+| `chat-close` | Player | The player left |
+| `chat-reply` | Responder | A reply, or a piece of one: `message`, `seq`, `speaker`, `text`, `done`, `actions` |
+| `chat-end` | Responder | The chat's over |
+
+**Sending a reply in pieces.** Pieces share a `message` id, and `seq` counts from 0. The player's
+side puts them in order and drops repeats. `actions` are as written in a program; they happen in
+order, once the text up to the end of their piece has been revealed. A reply is closed as it is at
+`chat-end`, after 30 seconds without a new piece, or 3 seconds after the relay says the responder
+has gone. Pieces after a gap are then dropped, and **their actions never happen**, so put a `set`
+that matters on an early piece, or in a reply of its own (with no text, if need be). Reloading the
+player's page also closes a reply, with any of its actions that were still to come.
+
+**Carrying on after a drop.** `chat-open` is sent again when either side's connection is back.
+`incomplete` has each reply still arriving, and the first `seq` it's missing: send it again from
+there. `last` is the newest reply any of which arrived: send every one after it too. The player's
+side sends again what the player said meanwhile, or just before the drop, with the same ids, so
+**ignore a `chat-say` whose `id` you've had**.
+
+**Don't trust the player's side.** Everything in these messages comes from the player's browser.
+The relay checks a window's id when it joins, but doesn't compare it with the `player` in each
+message: know the player by the connection. `lines` is only for catching up, for a GM's panel that's
+been reloaded. A responder on a server should keep a transcript of its own and never rebuild it
+from `lines`. **Its transcript is in the order things arrive**, which can differ from the player's
+screen: a line said during a reply arrives during it, and shows after it.
+
 ## Layout
 - `src/engine/`: framework-free TypeScript (schema, state machine, navigation, timing, text
   reveals). It can't import React or use the DOM; Biome and the engine's tsconfig enforce this.

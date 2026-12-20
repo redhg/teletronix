@@ -20,6 +20,7 @@ import type { Cue } from "../schema/sound.ts";
 import { type Clock, countsDown, formatTime, shownSeconds } from "../schema/timers.ts";
 import { assign, type Condition, format, holds, type VariableValue } from "../schema/variables.ts";
 import { PausableTicker, type Ticker } from "../time/ticker.ts";
+import { Chats } from "./chats.ts";
 import { type ElementState, ScreenRun } from "./screen-run.ts";
 
 export interface TerminalOptions {
@@ -104,6 +105,8 @@ const HISTORY = 50;
  */
 export class Terminal {
     readonly program: Program;
+    /** The live chats on the screen, and who answers them. */
+    readonly chats: Chats;
 
     private readonly ticker: PausableTicker;
     private instant: boolean;
@@ -185,6 +188,15 @@ export class Terminal {
             forEachElement(screen.content, (element) => this.elements.set(element.id, element));
         }
         this.resetTimers();
+        this.chats = new Chats({
+            defaults: options.program.defaults,
+            now: () => this.ticker.now(),
+            instant: () => this.instant,
+            dispatch: (action) => void this.dispatch(action),
+            cue: (cue) => this.cue(cue),
+            wake: () => this.wake(),
+            random: options.random,
+        });
     }
 
     // ─── Store interface (e.g. for React's useSyncExternalStore) ────────────
@@ -228,7 +240,7 @@ export class Terminal {
             version: 1,
             screen: this.run?.screen.id ?? this.program.start,
             variables: Object.fromEntries(this.variables),
-            memory: Object.fromEntries(this.memory),
+            memory: { ...Object.fromEntries(this.memory), ...this.chats.memory() },
             timers,
             history: [...this.history],
         };
@@ -347,6 +359,11 @@ export class Terminal {
         const screen = this.program.screens.get(screenId);
         if (!screen) throw new Error(`Unknown screen "${screenId}"`);
         if (screen.sound) this.cue({ type: "sound", name: screen.sound });
+        // (chats on the screen it was showing go with it)
+        const frame = this.elements.get(frameId);
+        const before =
+            this.recall<string>(frameId) ?? (frame?.type === "frame" ? frame.screen : undefined);
+        if (before !== undefined && before !== screenId) this.chats.close(`${before}#`);
         this.remember(frameId, screenId);
     }
 
@@ -389,6 +406,13 @@ export class Terminal {
             }
         }
         const now = this.ticker.now();
+        // a chat lasts as long as its screen does (one from saved progress is still to come)
+        this.chats.close();
+        if (from !== undefined) {
+            for (const element of this.elements.values()) {
+                if (element.type === "chat") this.memory.delete(element.id);
+            }
+        }
         this.dialog = null;
         this.view = null;
         this.nextFired = false;
@@ -773,6 +797,7 @@ export class Terminal {
             this.outgoing = null;
             this.markDirty();
         }
+        this.chats.skip();
         this.settle();
     }
 
@@ -801,6 +826,7 @@ export class Terminal {
             this.endInterstitial(this.interstitial.until);
         }
         this.run?.advance(now);
+        this.chats.advance(now);
         this.runOutcomes(now);
         const timed = this.timedRule();
         if (timed && now >= timed.due) this.goNext(timed.rule.action);
@@ -861,6 +887,11 @@ export class Terminal {
                 since: time,
             });
         }
+        if (element.type === "chat") {
+            this.chats.open(element, this.memory.get(element.id));
+            // (it keeps its own transcript from here: see saveState)
+            this.memory.delete(element.id);
+        }
         const outcome = moduleFor(element).outcome?.(element, reveal);
         if (!outcome) return false;
         this.outcomes.push({ run, holder, action: outcome.action, due: time + outcome.after });
@@ -902,7 +933,8 @@ export class Terminal {
             this.timedRule() !== null ||
             this.outcomes.length > 0 ||
             [...this.timers.values()].some((timer) => timer.running) ||
-            this.interstitial !== null;
+            this.interstitial !== null ||
+            this.chats.busy;
         if (animating && !this.unsubscribeTicker) {
             this.unsubscribeTicker = this.ticker.subscribe(this.tick);
         } else if (!animating && this.unsubscribeTicker) {

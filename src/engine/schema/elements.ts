@@ -17,6 +17,7 @@ import {
     carouselModule,
     createCarouselSchema,
 } from "../../modules/carousel/definition.ts";
+import { type ChatElement, ChatSchema, chatModule } from "../../modules/chat/definition.ts";
 import {
     type ChecklistElement,
     ChecklistSchema,
@@ -159,6 +160,7 @@ export const ElementSchema = z.discriminatedUnion("type", [
     BreadcrumbSchema,
     LogSchema,
     ConversationSchema,
+    ChatSchema,
     StarmapSchema,
     CarouselSchema,
     FramesSchema,
@@ -215,6 +217,7 @@ export type Element =
     | BreadcrumbElement
     | LogElement
     | ConversationElement
+    | ChatElement
     | StarmapElement;
 export type ElementType = Element["type"];
 export type ElementOf<T extends ElementType> = Extract<Element, { type: T }>;
@@ -259,6 +262,7 @@ export const modules: { [T in ElementType]: ModuleDefinition<ElementOf<T>, unkno
     breadcrumb: breadcrumbModule,
     log: logModule,
     conversation: conversationModule,
+    chat: chatModule,
     starmap: starmapModule,
 };
 

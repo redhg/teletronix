@@ -26,6 +26,17 @@ test.describe("the bulletin board", () => {
         await expect(player.screen).toContainText("C:\\>");
     });
 
+    test("pages the sysop, who needn't be in", async ({ page, player }) => {
+        await player.open("airlock", "#main");
+        await page.keyboard.press("p");
+        await expect(player.screen).toContainText("The sysop isn't answering", {
+            timeout: 10_000,
+        });
+        await player.screen.getByRole("textbox").fill("/q");
+        await page.keyboard.press("Enter");
+        await expect(player.screen).toContainText("[P]age the sysop");
+    });
+
     test("quits to DOS, where only TERM does anything", async ({ page, player }) => {
         await player.open("airlock");
         const input = player.screen.getByRole("textbox");

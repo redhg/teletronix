@@ -2,10 +2,12 @@ import {
     ActionSchema,
     type Cue,
     type EffectsSetting,
+    type Reach,
     type Terminal,
     ViewSchema,
 } from "../engine/index.ts";
 import { withFiles } from "../package/format.ts";
+import { relayResponder, replyFrom } from "./chat-responder.ts";
 import { cleanJoinCode } from "./codes.ts";
 import { channelLink, type Link, type LinkStatus, randomId, sessionLink } from "./link.ts";
 import type { BuiltinSound, GmEnvelope, PlayerMessage, PlayerState } from "./protocol.ts";
@@ -165,7 +167,29 @@ export function followRemote(
     let lastGm = 0;
     /** Whether the relay says the GM's panel is in the session */
     let gmInSession = false;
+    /** Whether this window has just joined the session (again), and not heard if the GM is */
+    let rejoined = false;
     const seen: string[] = [];
+    /** When a panel in this browser was last heard from */
+    let lastNear = 0;
+    let near = false;
+    const reach = (): Reach => {
+        if (Date.now() - lastNear <= GONE_MS) return "here";
+        if (!gmInSession) return "gone";
+        return status.network === "connected" ? "here" : "unreachable";
+    };
+    const chats = relayResponder({
+        player,
+        reach,
+        send: (message) => {
+            for (const link of links) link.send(message);
+        },
+    });
+    /** Whoever answers has come (back), or this window's connection has. */
+    const inTouch = () => {
+        terminal.chats.catchUp();
+        chats.resend();
+    };
 
     const links: Link[] = [];
     /** What each link last said, so a session's relay isn't sent the same state again */
@@ -212,6 +236,7 @@ export function followRemote(
         switch (message.type) {
             case "hello":
                 report(links, true);
+                terminal.chats.catchUp();
                 break;
             case "ping":
                 break;
@@ -282,11 +307,29 @@ export function followRemote(
             case "close-dialog":
                 terminal.answerDialog(false);
                 break;
+            case "chat-reply": {
+                const reply = replyFrom({ ...message, actions: here(message.actions) });
+                if (reply) terminal.chats.receive(message.chat, reply);
+                break;
+            }
+            case "chat-end":
+                terminal.chats.end(message.chat);
+                break;
         }
     };
 
-    const channel = channelLink(program, handle);
+    const channel = channelLink(program, (message) => {
+        // (other players' windows are on it too, whose messages aren't a panel's)
+        if ("player" in message) return;
+        lastNear = Date.now();
+        handle(message);
+        if (!near) {
+            near = true;
+            inTouch();
+        }
+    });
     links.push(channel);
+    terminal.chats.setResponder(chats);
     let session: Link | null = null;
     const joinSession = (joinCode: string) => {
         session?.close();
@@ -297,19 +340,28 @@ export function followRemote(
             (network) => {
                 update({ network });
                 // tell a panel that's waiting what's on screen
-                if (network === "connected") report(links, true);
+                if (network === "connected") {
+                    report(links, true);
+                    // (the relay says next whether the GM's there)
+                    rejoined = true;
+                } else terminal.chats.reachChanged();
             },
             {
                 gm: (present) => {
+                    const arrived = present && (rejoined || !gmInSession);
+                    rejoined = false;
                     gmInSession = present;
                     if (!present) lastGm = 0;
                     update({ gm: present });
+                    if (arrived) inTouch();
+                    else terminal.chats.reachChanged();
                 },
                 refused: (reason) => {
                     // (removed by the GM, or a code that won't do: it asks again)
                     gmInSession = false;
                     rememberJoinCode(program, null);
                     update({ refused: reason, gm: false, asking: true, code: null });
+                    terminal.chats.reachChanged();
                 },
             },
         );
@@ -324,6 +376,10 @@ export function followRemote(
     const heartbeat = setInterval(() => {
         report([channel]);
         if (Date.now() - lastGm > GONE_MS) update({ gm: gmInSession });
+        if (near && Date.now() - lastNear > GONE_MS) {
+            near = false;
+            terminal.chats.reachChanged();
+        }
     }, HEARTBEAT_MS);
     report(links, true);
     return {
@@ -345,6 +401,7 @@ export function followRemote(
             unsubscribe();
             clearInterval(heartbeat);
             clearTimeout(burst);
+            terminal.chats.setResponder(null);
             for (const link of links) link.close();
         },
     };

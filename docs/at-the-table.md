@@ -51,6 +51,7 @@ audio files looping; changed while paused, the players' cover changes at once.
 The rest is in tabs (<left> and <right> move between them, and the panel opens at the last):
 - **Screens:** every screen, under its `parent`, or found by name. A click sends the players
   there.
+- **Chats:** answer the players' live [chats](elements.md#chats). See [Chats](#chats).
 - **Messages:** **transmit** a message, typed into a dialog on the players' screen, with its
   own button text, and in the alert colour if you like (Cmd/Ctrl+Enter sends it). Open any of
   the program's dialogs, or close the open one. And **Stand by**, the cover for a pause (below).
@@ -90,6 +91,20 @@ Players' windows get it the next time they're opened or reloaded.
 
 The two windows talk directly, within the browser, so it needs no setup or network, and the
 game carries on if the panel closes. Every players' window of that program follows the panel.
+
+#### Chats
+When a player opens a [chat](elements.md#chats) (e.g. *Airlock BBS*'s **[P]age the sysop**), the
+**Chats** tab shows how many have something new. Choose one, by player and chat, and:
+- **Answer as** whoever you like: the program's suggestions, or any name you type. It stays as it
+  was for that chat until you change it.
+- Type a **reply**. Enter sends it, and Shift+Enter starts a new line. It goes to that player
+  alone, whoever **Send to** says.
+- **End chat** hangs up: what's been said finishes appearing, then the chat's `onEnd` happens.
+
+Two players in the same chat each have a conversation of their own. If the panel's reloaded, or a
+connection drops, it catches up from the player's transcript. A line the player says while a reply
+is still appearing reaches you at once, but shows on their screen after the reply, so for a moment
+the two can be in a different order.
 
 #### From another device
 The GM's panel can also be on another device: across the table (e.g. the GM's laptop

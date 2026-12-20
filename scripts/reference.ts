@@ -115,6 +115,7 @@ import {
 } from "../src/modules/bitmap/definition.ts";
 import { BreadcrumbSchema } from "../src/modules/breadcrumb/definition.ts";
 import { ButtonSchema, ButtonsSchema } from "../src/modules/buttons/definition.ts";
+import { ChatSchema } from "../src/modules/chat/definition.ts";
 import {
     ChecklistItemObjectSchema,
     ChecklistItemSchema,
@@ -325,6 +326,7 @@ const GROUPS: [string, [string, z.ZodType, string?][]][] = [
             ["Conversation", ConversationSchema, '"type": "conversation"'],
             ["Conversation part", ConversationNodeSchema],
             ["Conversation reply", ReplySchema],
+            ["Chat", ChatSchema, '"type": "chat"'],
             ["Spinner", SpinnerSchema, '"type": "spinner"'],
             ["Spinner interrupt", SpinnerInterruptSchema],
             ["Counter", CounterSchema, '"type": "counter"'],

@@ -691,6 +691,8 @@ function checkReferences(program: Program, ctx: z.RefinementCtx): void {
             }
         });
     }
+    // who answers a chat knows it by its name
+    const chatNames = new Set<string>();
     const actionProblems = (action: Action): string[] =>
         action.flatMap((choice) => [
             ...(choice.frame !== undefined && !frameNames.has(choice.frame)
@@ -778,6 +780,12 @@ function checkReferences(program: Program, ctx: z.RefinementCtx): void {
                 if (!program.screens.has(element.screen)) {
                     report([...path, "screen"], `Unknown screen "${element.screen}"`);
                 }
+            }
+            if (element.type === "chat") {
+                if (chatNames.has(element.name)) {
+                    report([...path, "name"], `Another chat is named "${element.name}" already`);
+                }
+                chatNames.add(element.name);
             }
             if (element.type === "pause" && at.includes("frames")) {
                 report(

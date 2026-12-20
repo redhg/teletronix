@@ -27,6 +27,7 @@ A screen's `content` is a list of elements, revealed one after another:
 | `"decrypt"` | A message that starts scrambled and resolves a few characters at a time, with an optional progress bar. See below. |
 | `"hexdump"` | Bytes as a hex dump: your text, random bytes with text hidden in them, or a file. See below. |
 | `"conversation"` | A conversation with a computer: it speaks, the player picks a numbered reply, and it answers. See below. |
+| `"chat"` | A live chat: the player types, and the GM answers from the GM's panel, as anyone. See [Chats](#chats). |
 | `"starmap"` | A star map, drawn: stars, planets, stations and ships (some following variables), routes and range rings, to pan, zoom and pick a target on. See below. |
 | `"log"` | A live log: lines that keep arriving, one every so often, with optional timestamps. See below. |
 | `"spinner"` | A spinner that turns for a while, or until a key, holding the screen. See below. |
@@ -331,6 +332,38 @@ variable, go to a screen, go `back`), and is said after `you` (default `> `). Re
 `if` are only offered while it holds, and `once` ones until they've been chosen (remembered when
 the player comes back). A part with no replies ends the conversation. A click, Enter or Space
 finishes the line being typed. Lines and replies can show variables and inline markup.
+
+## Chats
+```json
+{
+    "type": "chat",
+    "name": "sysop",
+    "speakers": ["Mother Hen", "OUTSIDE"],
+    "commands": [{ "command": "/q", "action": { "screen": "main" } }],
+    "noAnswer": "The sysop isn't answering.",
+    "onEnd": { "screen": "dropped" }
+}
+```
+A chat is with a real person: what the player types goes to the GM, who answers from the panel's
+[Chats tab](at-the-table.md#chats). For a scripted one, see [Conversations](#conversations).
+- **`name`** is how the GM's panel knows the chat. No two in a program can share one.
+- **`speakers`** (optional) are who the panel suggests the GM answers as, the first to begin with.
+- **`commands`** aren't sent: they work as a prompt's do. Give the player one to leave with, since
+  the line they type on has the keyboard, so a menu's keys don't work.
+- **`reveal`** is how replies appear: `"baud"` (2400) unless you say, whatever the screen's is. A
+  click shows what's arrived so far at once.
+- **`noAnswer`** shows when nobody's been there for `wait` milliseconds (default 5000), after the
+  chat starts or the player says something. The player can carry on typing. A GM who's there but
+  slow doesn't count as nobody.
+- **`onEnd`** is what happens when the GM ends the chat, once everything said has appeared. Without
+  one, there's just nothing more to type on.
+- **`prompt`** goes before what the player types, and their lines (default `> `).
+
+What's said is shown exactly as it was typed, by either side: markup and `{variables}` in it are
+only text. (`prompt` and `noAnswer` are yours, and can have both.) A line the player says while a
+reply is still arriving is sent at once, and shows after the reply. The transcript lasts while the
+player's on the screen; leaving clears it. With [`save`](programs.md) on, it's also there after a
+reload.
 
 ## Star maps
 ```json

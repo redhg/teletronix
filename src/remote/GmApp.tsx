@@ -37,6 +37,7 @@ import { ScreenTree } from "../mantine/ScreenTree.tsx";
 import { Version } from "../mantine/Version.tsx";
 import { PACKAGE_PREFIX } from "../package/store.ts";
 import { AddDevice } from "./AddDevice.tsx";
+import { Chats, chatsOf } from "./Chats.tsx";
 import {
     deleteUpload,
     rememberUploadKey,
@@ -47,6 +48,7 @@ import {
 } from "./cloud-packages.ts";
 import { newJoinCode, newSecret } from "./codes.ts";
 import { GONE_MS, HEARTBEAT_MS } from "./follow.ts";
+import { changeChat, type GmChats, isChatMessage, receiveChat } from "./gm-chats.ts";
 import { type Handout, handoutsOf } from "./handouts.ts";
 import { channelLink, type Link, type LinkStatus, randomId, sessionLink } from "./link.ts";
 import { Players, SendTo, Sharing } from "./Players.tsx";
@@ -166,7 +168,8 @@ export function GmApp({ name, program }: Props) {
     const sharePackage = useCallback(
         (message: PlayerMessage) => {
             const link = relay.current;
-            if (message.type === "state" || message.type === "program-wanted" || !link) return;
+            if (!link) return;
+            if (message.type !== "package-wanted" && message.type !== "package-accepted") return;
             const { player } = message;
             if (message.type === "package-wanted") {
                 void answerFor(name, message.package).then(async (answer) => {
@@ -197,9 +200,16 @@ export function GmApp({ name, program }: Props) {
         [name, uploaded],
     );
 
+    // the players' live chats (see the chat element)
+    const [chats, setChats] = useState<GmChats>(new Map());
+
     const known = useRef(new Set<string>());
     const receive = useCallback(
         (message: { type: string }) => {
+            if (isChatMessage(message)) {
+                setChats((was) => receiveChat(was, message));
+                return;
+            }
             if (message.type === "package-wanted" || message.type === "package-accepted") {
                 sharePackage(message as PlayerMessage);
                 return;
@@ -328,6 +338,19 @@ export function GmApp({ name, program }: Props) {
     const nameOf = (id: string) =>
         names[id]?.trim() || `Player ${[...players.keys()].indexOf(id) + 1}`;
     const action = (action: object) => send({ type: "action", action });
+
+    const speakers = useMemo(() => chatsOf(program), [program]);
+    // (a window that's gone has left its chats)
+    const shownChats = [...chats.values()].map((chat) =>
+        chat.status === "open" && !liveIds.includes(chat.player)
+            ? { ...chat, status: "left" as const, unread: false }
+            : chat,
+    );
+    const unreadChats = shownChats.filter((chat) => chat.unread).length;
+    const seeChat = useCallback(
+        (key: string) => setChats((was) => changeChat(was, key, () => ({ unread: false }))),
+        [],
+    );
 
     const update = useWaitingUpdate();
     const [tab, setTab] = useLocalStorage({ key: "teletronix:gm-tab", defaultValue: "screens" });
@@ -682,7 +705,17 @@ export function GmApp({ name, program }: Props) {
             <Tabs value={tab} onChange={(value) => value && setTab(value)} keepMounted>
                 <Tabs.List className="gm-tabs" px="lg">
                     {TABS.map(([value, label]) => (
-                        <Tabs.Tab key={value} value={value}>
+                        <Tabs.Tab
+                            key={value}
+                            value={value}
+                            rightSection={
+                                value === "chats" && unreadChats > 0 ? (
+                                    <Badge size="xs" color="orange" circle>
+                                        {unreadChats}
+                                    </Badge>
+                                ) : null
+                            }
+                        >
                             {label}
                         </Tabs.Tab>
                     ))}
@@ -693,6 +726,44 @@ export function GmApp({ name, program }: Props) {
                             screens={[...program.screens.values()]}
                             current={screensOn}
                             onSelect={(screen) => action({ screen })}
+                        />
+                    </Tabs.Panel>
+                    <Tabs.Panel value="chats">
+                        <Chats
+                            chats={shownChats}
+                            speakers={speakers}
+                            nameOf={nameOf}
+                            showing={tab === "chats"}
+                            see={seeChat}
+                            reply={({ key, player, chat }, speaker, text) => {
+                                const message = randomId();
+                                send(
+                                    {
+                                        type: "chat-reply",
+                                        chat,
+                                        message,
+                                        seq: 0,
+                                        speaker,
+                                        text,
+                                        done: true,
+                                    },
+                                    player,
+                                );
+                                setChats((was) =>
+                                    changeChat(was, key, ({ lines }) => ({
+                                        lines: [...lines, { id: message, speaker, text }],
+                                    })),
+                                );
+                            }}
+                            end={({ key, player, chat }) => {
+                                send({ type: "chat-end", chat }, player);
+                                setChats((was) =>
+                                    changeChat(was, key, () => ({
+                                        status: "ended",
+                                        unread: false,
+                                    })),
+                                );
+                            }}
                         />
                     </Tabs.Panel>
                     <Tabs.Panel value="messages">
@@ -833,6 +904,7 @@ export function GmApp({ name, program }: Props) {
 /** The panel's tabs: their values and names. */
 const TABS = [
     ["screens", "Screens"],
+    ["chats", "Chats"],
     ["messages", "Messages"],
     ["media", "Media"],
     ["variables", "Variables"],

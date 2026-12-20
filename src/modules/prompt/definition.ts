@@ -78,7 +78,7 @@ const normalize = (input: string) => input.trim().replace(/\s+/g, " ").toLowerCa
  * blank or understood by nothing. `holds` tests a command's condition.
  */
 export function matchCommand(
-    element: PromptElement,
+    element: Pick<PromptElement, "commands" | "onEnter">,
     input: string,
     holds: (condition: Condition) => boolean = () => true,
 ): Action | null {

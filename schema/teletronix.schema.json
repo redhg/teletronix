@@ -11783,6 +11783,200 @@
                             "properties": {
                                 "type": {
                                     "type": "string",
+                                    "const": "chat"
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9_-]+$",
+                                    "description": "The chat's name, for whoever answers to know it by (letters, digits, '_' and '-'). No two chats in a program can share one."
+                                },
+                                "speakers": {
+                                    "description": "Who the GM can answer as, offered in the GM's panel, the first to begin with, e.g. [\"SYSOP\", \"Charlie\"]. The GM can type any other name too.",
+                                    "minItems": 1,
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string",
+                                        "minLength": 1
+                                    }
+                                },
+                                "prompt": {
+                                    "default": "> ",
+                                    "description": "Text shown before the input, and before the player's lines (default: \"> \")",
+                                    "type": "string"
+                                },
+                                "commands": {
+                                    "description": "Commands it understands itself, rather than sending them, e.g. \"/q\" to leave",
+                                    "minItems": 1,
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "command": {
+                                                "anyOf": [
+                                                    {
+                                                        "type": "string",
+                                                        "minLength": 1
+                                                    },
+                                                    {
+                                                        "minItems": 1,
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string",
+                                                            "minLength": 1
+                                                        }
+                                                    }
+                                                ],
+                                                "description": "What to type (case-insensitive). Use an array for aliases."
+                                            },
+                                            "if": {
+                                                "description": "Only understood while this holds",
+                                                "$ref": "#/$defs/Condition"
+                                            },
+                                            "action": {
+                                                "description": "What happens when the command is entered",
+                                                "$ref": "#/$defs/Action"
+                                            }
+                                        },
+                                        "required": [
+                                            "command",
+                                            "action"
+                                        ],
+                                        "additionalProperties": false,
+                                        "description": "A command the prompt understands"
+                                    }
+                                },
+                                "wait": {
+                                    "default": 5000,
+                                    "description": "Milliseconds to wait for somebody to be there, as the chat starts or when the player says something, before it shows noAnswer (default: 5000)",
+                                    "type": "number",
+                                    "minimum": 0
+                                },
+                                "noAnswer": {
+                                    "default": "No answer.",
+                                    "description": "Shown when nobody's there to answer, e.g. without a GM (default: \"No answer.\")",
+                                    "type": "string"
+                                },
+                                "onEnd": {
+                                    "description": "What happens when the GM ends the chat, e.g. go to a NO CARRIER screen",
+                                    "$ref": "#/$defs/Action"
+                                },
+                                "className": {
+                                    "description": "Space-separated CSS classes, e.g. \"alert\"",
+                                    "type": "string"
+                                },
+                                "reveal": {
+                                    "description": "How the replies appear, whatever the screen's reveal is (default: \"baud\"). A \"glitch\" waits for all of a reply to arrive.",
+                                    "anyOf": [
+                                        {
+                                            "type": "string",
+                                            "enum": [
+                                                "teletype",
+                                                "glitch",
+                                                "baud",
+                                                "instant"
+                                            ]
+                                        },
+                                        {
+                                            "oneOf": [
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "speed": {
+                                                            "description": "Milliseconds per character (default: 10)",
+                                                            "type": "number",
+                                                            "exclusiveMinimum": 0
+                                                        },
+                                                        "type": {
+                                                            "type": "string",
+                                                            "const": "teletype"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "type"
+                                                    ],
+                                                    "additionalProperties": false,
+                                                    "description": "Types the text one character at a time"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "type": {
+                                                            "type": "string",
+                                                            "const": "glitch"
+                                                        },
+                                                        "duration": {
+                                                            "description": "Milliseconds for the text to resolve (default: config.defaults.glitch)",
+                                                            "type": "number",
+                                                            "exclusiveMinimum": 0
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "type"
+                                                    ],
+                                                    "additionalProperties": false,
+                                                    "description": "Resolves the text out of random glyphs, left to right"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "type": {
+                                                            "type": "string",
+                                                            "const": "baud"
+                                                        },
+                                                        "rate": {
+                                                            "default": 2400,
+                                                            "description": "The modem's speed: ten bits a character, so 2400 is 240 characters a second (default: 2400)",
+                                                            "type": "number",
+                                                            "minimum": 50,
+                                                            "maximum": 1000000
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "type"
+                                                    ],
+                                                    "additionalProperties": false,
+                                                    "description": "Arrives as if over a modem, with no key clicks; art paints in"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "type": {
+                                                            "type": "string",
+                                                            "const": "instant"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "type"
+                                                    ],
+                                                    "additionalProperties": false,
+                                                    "description": "Shows the text all at once"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                "sound": {
+                                    "description": "A sound from the program's sounds, or a built-in one (\"modem-dial\", \"modem-handshake\"), played as the element starts to appear",
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9_-]+$"
+                                },
+                                "if": {
+                                    "description": "Show the element only if this holds when the screen starts",
+                                    "$ref": "#/$defs/Condition"
+                                }
+                            },
+                            "required": [
+                                "type",
+                                "name"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A live chat: what the player types goes to the GM, who answers from the GM's panel, as anyone they like. It keeps a transcript while the player's on the screen."
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "type": {
+                                    "type": "string",
                                     "const": "starmap"
                                 },
                                 "width": {

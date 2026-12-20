@@ -1,0 +1,9 @@
+.chat-line {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* the player's side, a step back from the other's */
+.chat-you {
+    opacity: 0.75;
+}

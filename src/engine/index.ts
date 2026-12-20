@@ -1,6 +1,14 @@
 export { LOAD_FAILED } from "./module.ts";
 export { type Random, seededRandom } from "./random.ts";
 export type { Frame, Reveal, Segment, SegmentKind } from "./reveal/index.ts";
+export type {
+    Chat,
+    ChatLine,
+    ChatOpening,
+    ChatReply,
+    ChatResponder,
+    Reach,
+} from "./runtime/chats.ts";
 export {
     type ElementState,
     type FrameListener,
@@ -61,6 +69,7 @@ export {
     type ResolvedEffects,
 } from "./schema/effects.ts";
 export type { Element, ElementOf, ElementType } from "./schema/elements.ts";
+export { forEachElement } from "./schema/elements.ts";
 export {
     ambienceOf,
     barsOf,

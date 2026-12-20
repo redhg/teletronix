@@ -1,4 +1,4 @@
-import type { EffectsSetting, VariableValue } from "../engine/index.ts";
+import type { ChatLine, ChatOpening, EffectsSetting, VariableValue } from "../engine/index.ts";
 
 // Messages between a GM's control panel (`&gm`) and the players' terminal. In two windows of
 // the same browser, they go through a BroadcastChannel named after the program, so a panel
@@ -58,6 +58,27 @@ export type GmMessage =
     /** Closes the open dialog, as if answered "no". */
     | { type: "close-dialog" }
     /**
+     * A reply in a player's chat (see the chat element), or a piece of one: its pieces share
+     * a `message` id, and are numbered from 0 (`seq`), so a player puts them in order, drops
+     * repeats, and can ask for what's missing (see "chat-open"). One sent whole is seq 0, and
+     * done. A piece's `actions`, each as written in a program, happen in order once the text
+     * up to its end has been revealed; those after a piece that never came don't.
+     */
+    | {
+          type: "chat-reply";
+          chat: string;
+          message: string;
+          seq: number;
+          /** Who it's from, as the player sees it */
+          speaker: string;
+          text: string;
+          /** Whether it's the last piece */
+          done: boolean;
+          actions?: unknown[];
+      }
+    /** Ends a player's chat, once what's been said has been revealed. */
+    | { type: "chat-end"; chat: string }
+    /**
      * To a players' window without the GM's package (see packages-share.ts): what it is, to
      * accept or not; or why the GM can't share it.
      */
@@ -109,7 +130,40 @@ export type PlayerMessage =
     /** A players' window without the GM's package asks about it, then accepts it. */
     | { type: "package-wanted" | "package-accepted"; player: string; package: string }
     /** A window joining by a code alone asks which program the panel's playing. */
-    | { type: "program-wanted"; player: string };
+    | { type: "program-wanted"; player: string }
+    | ChatMessage;
+
+/**
+ * From a player's chat (see the chat element) to whoever answers it: a GM's panel, or
+ * anything else that opens the session as one. Each has an `id`, for one that gets it twice
+ * to ignore the second.
+ *
+ * All of it is what the player's browser says, and none of it's checked on the way: the relay
+ * doesn't compare `player` with the window that sent it. A responder that isn't the GM's own
+ * panel should know the player by the connection, and not trust `lines`, which are only for
+ * catching up: it keeps a transcript of its own, from the "chat-say"s, in the order they
+ * arrive. (The player's screen shows a line said during a reply after that reply.)
+ */
+export type ChatMessage = { id: string; player: string; chat: string } & (
+    | ({
+          /**
+           * The chat has started; or where it's got to, for a responder that's just arrived,
+           * or after either's connection dropped. `lines` are the latest, to fit a message.
+           * `incomplete` has each reply still arriving, and the first piece (`seq`) missing,
+           * and `last` is the newest reply any of which arrived: a responder can send the
+           * rest of those again, and every reply after `last`.
+           */
+          type: "chat-open";
+          lines: ChatLine[];
+      } & Pick<ChatOpening, "incomplete" | "last">)
+    /**
+     * The player said something. Sent again, with the same id, after a drop it may have been
+     * lost in.
+     */
+    | { type: "chat-say"; text: string }
+    /** The player left the chat. */
+    | { type: "chat-close" }
+);
 
 /** Whether something received is a message of ours, with a type. */
 export const isMessage = (data: unknown): data is { type: string } =>
