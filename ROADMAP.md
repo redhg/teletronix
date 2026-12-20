@@ -56,7 +56,7 @@ The Electron app and `.ttx` packages are built.
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| More for the BBS | Idea | A `Command:` prompt, live banners in TheDraw fonts (from Breon's `bullet`, with permission to use them; bundle a picked set; PC colors on the cell grid in `src/engine/cells/`, and plain or shaded in ordinary terminals, chosen per font, with shades scaled so a font's main color is near full strength), the GM as sysop chat, door games. Not an emulator: it won't connect to real boards or run real door games |
+| More for the BBS | Idea | A `Command:` prompt, live banners in TheDraw fonts (from Breon's `bullet`, with permission to use them; bundle a picked set; PC colors on the cell grid in `src/engine/cells/`, and plain or shaded in ordinary terminals, chosen per font, with shades scaled so a font's main color is near full strength), door games. Not an emulator: it won't connect to real boards or run real door games |
 | Text-mode windowing UI (Turbo Vision style) | Idea | Elements for windows, a menu bar, a status line and dialog controls, plus a theme, so a program can show an in-fiction 90s DOS app. Its windows would draw on the cell grid `.ans` art uses (`src/engine/cells/`), at a fixed 80×25. Use [magiblot/tvision](https://github.com/magiblot/tvision) as a reference for the view tree, event routing, commands, palettes and drawing; rewrite in TS on the DOM rather than port it. Its license is unclear (GitHub can't identify it; the COPYRIGHT file is Borland's 1997 release with no clear reuse terms), so check before translating any code |
 
 ## Tools' UI
@@ -81,6 +81,7 @@ Newest first.
 
 | Commit | Feature |
 | --- | --- |
+| 3b0900d | Live chats: a `chat` element the GM answers from the panel, as anyone (Airlock BBS pages the sysop) |
 | 1042eb2 | Airlock BBS: a bulletin board to dial into, with a synthesized modem handshake |
 | 9fe9e8e | Color screen: `.ans` art in the PC's 16 colors, the `baud` reveal, color markup and the `pc` theme |
 | 8d9a2a7 | Screens with a look of their own: theme, font, line spacing, and text sized to a number of columns |
