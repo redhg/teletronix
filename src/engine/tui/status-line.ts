@@ -4,6 +4,7 @@ import {
     matchesShortcut,
     parseShortcut,
     type Shortcut,
+    shortcutLabel,
     type TuiKey,
 } from "./keys.ts";
 import type { Surface } from "./surface.ts";
@@ -11,7 +12,10 @@ import { labelWidth } from "./text.ts";
 import { View } from "./view.ts";
 
 export interface StatusItem {
-    /** The key that works it, as written: "Alt+X", "F10". Shown before its text. */
+    /**
+     * The key that works it, as written: "Alt+X", "F10". Shown before its text, as the
+     * player's keyboard has it ("Opt+X" on a Mac).
+     */
     key: string;
     /** What it does, in a few words: "Exit" */
     text: string;
@@ -27,7 +31,7 @@ const GAP = 1;
  * too, for a click, a tap, or a screen reader.
  */
 export class StatusLine extends View {
-    private items: { item: StatusItem; shortcut: Shortcut; x: number; width: number }[] = [];
+    private items: readonly StatusItem[] = [];
 
     constructor(bounds: StatusLine["bounds"], items: readonly StatusItem[]) {
         super(bounds);
@@ -36,38 +40,52 @@ export class StatusLine extends View {
 
     /** Changes the items (e.g. for whatever has the focus). */
     setItems(items: readonly StatusItem[]): void {
+        this.items = items;
+        this.invalidate();
+    }
+
+    /** The items, with their keys as shown, and where they go along the line. */
+    private placed(): {
+        item: StatusItem;
+        shortcut: Shortcut;
+        label: string;
+        x: number;
+        width: number;
+    }[] {
+        const platform = this.host?.platform ?? "pc";
         let x = GAP;
-        this.items = items.map((item) => {
+        return this.items.map((item) => {
+            const shortcut = parseShortcut(item.key);
+            const label = shortcutLabel(shortcut, platform);
             // " Alt+X Exit "
-            const width = labelWidth(item.key) + 1 + labelWidth(item.text) + 2;
-            const placed = { item, shortcut: parseShortcut(item.key), x, width };
+            const width = labelWidth(label) + 1 + labelWidth(item.text) + 2;
+            const placed = { item, shortcut, label, x, width };
             x += width + GAP - 1;
             return placed;
         });
-        this.invalidate();
     }
 
     override draw(surface: Surface): void {
         const normal = surface.style("menu");
         const hotkey = surface.style("menuHotkey");
         surface.fill({ x: 0, y: 0, width: this.bounds.width, height: 1 }, " ", normal);
-        for (const { item, x } of this.items) {
-            const at = x + 1 + surface.text(x + 1, 0, item.key, hotkey);
+        for (const { item, label, x } of this.placed()) {
+            const at = x + 1 + surface.text(x + 1, 0, label, hotkey);
             surface.text(at + 1, 0, item.text, normal);
         }
     }
 
     override handleKey(key: TuiKey): boolean {
-        const found = this.items.find(({ shortcut }) => matchesShortcut(shortcut, key));
+        const found = this.items.find((item) => matchesShortcut(parseShortcut(item.key), key));
         if (!found) return false;
-        this.host?.command(found.item.command);
+        this.host?.command(found.command);
         return true;
     }
 
     /** Clicking an item (see access): the item's command. */
     override activate(id: string): void {
         const found = this.items.find((_, index) => this.itemId(index) === id);
-        if (found) this.host?.command(found.item.command);
+        if (found) this.host?.command(found.command);
     }
 
     override access(): AccessNode {
@@ -77,7 +95,7 @@ export class StatusLine extends View {
             role: "group",
             name: "Status line",
             rect: screen,
-            children: this.items.map(({ item, shortcut, x, width }, index) => ({
+            children: this.placed().map(({ item, shortcut, x, width }, index) => ({
                 id: this.itemId(index),
                 role: "button",
                 name: item.text,

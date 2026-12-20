@@ -1,6 +1,6 @@
 import type { AccessNode } from "./access.ts";
 import type { Rect } from "./geometry.ts";
-import type { TuiKey } from "./keys.ts";
+import type { KeyPlatform, TuiKey } from "./keys.ts";
 import type { Surface } from "./surface.ts";
 
 let nextId = 1;
@@ -9,6 +9,8 @@ let nextId = 1;
 export interface ViewHost {
     invalidate(): void;
     command(command: string): void;
+    /** Which keyboard shortcuts are shown for */
+    readonly platform: KeyPlatform;
 }
 
 /**

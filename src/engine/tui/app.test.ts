@@ -29,6 +29,19 @@ describe("an app", () => {
         expect(tui.paint()).toEqual([]);
     });
 
+    it("shows shortcuts for a Mac's keyboard, which work the same", () => {
+        const { app: tui, onCommand } = app();
+        tui.setPlatform("mac");
+        tui.paint();
+        expect(tui.grid.toString().split("\n")[24]).toBe("  Opt+X Exit  F10 Menu");
+        // (the same key, Option, which a Mac turns into a symbol)
+        expect(tui.key({ ...press("≈", { alt: true }), code: "KeyX" })).toBe(true);
+        expect(onCommand).toHaveBeenCalledWith("quit");
+        // for assistive technology, it's still Alt (which VoiceOver reads as Option)
+        const exit = [...accessNodes(tui.getSnapshot().tree)].find((node) => node.name === "Exit");
+        expect(exit?.keyshortcuts).toBe("Alt+X");
+    });
+
     it("has no status line without items", () => {
         const tui = new TuiApp({ label: "Bare" });
         tui.paint();

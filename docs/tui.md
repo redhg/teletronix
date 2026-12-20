@@ -28,6 +28,13 @@ root.render(<TuiScreen app={app} />);
   commands. `TuiScreen` shows it over the whole window and passes it keys and clicks.
 - **Status line:** `status` items run along the bottom row. Each one's key works from
   anywhere, and the item is a button too. `app.statusLine.setItems(…)` changes them.
+- **Keys on a Mac:** shortcuts are written once, PC-style (`"Alt+X"`), and shown as the
+  player's keyboard has them: "Opt+X" on a Mac, where Option is the same key (matched by its
+  place on the keyboard, since Option with a letter types a symbol). `TuiScreen` finds out
+  which from the browser; `platform: "mac"` or `"pc"` on the app decides instead. For
+  assistive technology they stay `Alt+X` (`aria-keyshortcuts`), which VoiceOver reads as
+  Option. Cmd isn't used: browsers keep most Cmd shortcuts for themselves. Function keys
+  need fn on most Mac keyboards.
 - **Commands:** status line items (and, to come, menus and buttons) give commands, which
   reach `onCommand` unless a view takes them.
 - **Themes:** `theme` (or `app.setTheme`) sets the colors. `TURBO_VISION`, the default, is

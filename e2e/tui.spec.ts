@@ -2,8 +2,20 @@ import AxeBuilder from "@axe-core/playwright";
 import { type Box, spacingProblems } from "../src/ui/tui/targets.ts";
 import { expect, type Page, test } from "./fixtures.ts";
 
-/** Opens the toolkit's demo, once it's drawn. */
-async function openDemo(page: Page): Promise<void> {
+/** Makes the page take its keyboard for a Mac's, or a PC's, whatever the test runs on. */
+async function pretendPlatform(page: Page, platform: "mac" | "pc"): Promise<void> {
+    await page.addInitScript(
+        (name) => {
+            Object.defineProperty(navigator, "platform", { get: () => name });
+            Object.defineProperty(navigator, "userAgentData", { get: () => ({ platform: name }) });
+        },
+        platform === "mac" ? "MacIntel" : "Win32",
+    );
+}
+
+/** Opens the toolkit's demo, once it's drawn: on a PC, unless the test said otherwise. */
+async function openDemo(page: Page, platform: "mac" | "pc" = "pc"): Promise<void> {
+    await pretendPlatform(page, platform);
     await page.goto("./?tui");
     await expect(page.locator(".cells > div")).toHaveCount(25);
 }
@@ -82,6 +94,17 @@ test.describe("the text-mode toolkit", () => {
         await openDemo(page);
         await page.keyboard.press("F9");
         await expect(rows(page).first().locator("span").first()).toHaveClass(/\bblue on-gray\b/);
+    });
+
+    test("shows a Mac's Option key where a PC has Alt, and takes it", async ({ page }) => {
+        await openDemo(page, "mac");
+        await expect(rows(page).last()).toContainText("Opt+X Exit  F9 Colors: Default");
+        await expect(page.getByRole("button", { name: "Exit" })).toHaveAttribute(
+            "aria-keyshortcuts",
+            "Alt+X",
+        );
+        await page.keyboard.press("Alt+KeyX");
+        await expect(page).not.toHaveURL(/\?tui/);
     });
 
     test("meets WCAG 2.2 AA, as axe checks it", async ({ page }) => {

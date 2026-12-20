@@ -7,10 +7,12 @@ export { Desktop } from "./desktop.ts";
 export type { Rect } from "./geometry.ts";
 export {
     ariaShortcut,
+    type KeyPlatform,
     matchesShortcut,
     parseShortcut,
     press,
     type Shortcut,
+    shortcutLabel,
     type TuiKey,
 } from "./keys.ts";
 export { type StatusItem, StatusLine } from "./status-line.ts";

@@ -98,3 +98,38 @@ export function ariaShortcut(shortcut: Shortcut): string {
         .filter(Boolean)
         .join("+");
 }
+
+/**
+ * Which keyboard shortcuts are written for: a Mac's has Option where a PC's has Alt (the same
+ * key, matched by place: see matchesShortcut).
+ */
+export type KeyPlatform = "mac" | "pc";
+
+/** Shorter names for keys, to show. */
+const SHOWN: Record<string, string> = {
+    Escape: "Esc",
+    Delete: "Del",
+    Insert: "Ins",
+    PageUp: "PgUp",
+    PageDown: "PgDn",
+    ArrowUp: "Up",
+    ArrowDown: "Down",
+    ArrowLeft: "Left",
+    ArrowRight: "Right",
+    " ": "Space",
+};
+
+/** A shortcut as people with this keyboard know it: "Alt+X" on a PC, "Opt+X" on a Mac. */
+export function shortcutLabel(shortcut: Shortcut, platform: KeyPlatform): string {
+    const name =
+        SHOWN[shortcut.key] ??
+        (shortcut.key.length === 1 ? shortcut.key.toUpperCase() : shortcut.key);
+    return [
+        shortcut.ctrl && "Ctrl",
+        shortcut.alt && (platform === "mac" ? "Opt" : "Alt"),
+        shortcut.shift && "Shift",
+        name,
+    ]
+        .filter(Boolean)
+        .join("+");
+}

@@ -8,7 +8,7 @@ import {
     useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
-import type { TuiApp, TuiKey } from "../../engine/tui/index.ts";
+import type { KeyPlatform, TuiApp, TuiKey } from "../../engine/tui/index.ts";
 import { loadFont } from "../appearance.ts";
 import { CELL_FONT, CellPainter } from "../cells.ts";
 import { Mirror } from "./Mirror.tsx";
@@ -38,6 +38,13 @@ export const toTuiKey = (event: KeyboardEvent | globalThis.KeyboardEvent): TuiKe
     meta: event.metaKey,
 });
 
+/** The player's keyboard: a Mac's (Option), or a PC's (Alt). */
+export function detectPlatform(): KeyPlatform {
+    const agent = navigator as Navigator & { userAgentData?: { platform?: string } };
+    const name = agent.userAgentData?.platform || navigator.platform || "";
+    return /mac|iphone|ipad|ipod/i.test(name) ? "mac" : "pc";
+}
+
 /**
  * Shows an app over the whole window: its cells, as big as fit (see textSize), and its
  * accessible elements over them (see Mirror). It passes the app keys and clicks.
@@ -53,6 +60,11 @@ export function TuiScreen({ app, textSize = 1 }: Props) {
     useEffect(() => {
         void loadFont(CELL_FONT).catch(() => {});
     }, []);
+
+    // shortcuts as the player's keyboard has them, unless the app was told
+    useLayoutEffect(() => {
+        if (!app.platformChosen) app.setPlatform(detectPlatform());
+    }, [app]);
 
     // the cells: drawn once now, then again (only the rows that changed) once a frame
     // whenever the app changes

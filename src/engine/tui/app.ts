@@ -1,7 +1,7 @@
 import { CellGrid } from "../cells/cells.ts";
 import type { AccessNode } from "./access.ts";
 import { Desktop } from "./desktop.ts";
-import type { TuiKey } from "./keys.ts";
+import type { KeyPlatform, TuiKey } from "./keys.ts";
 import { type StatusItem, StatusLine } from "./status-line.ts";
 import { Surface } from "./surface.ts";
 import { type Theme, TURBO_VISION } from "./theme.ts";
@@ -17,6 +17,11 @@ export interface TuiAppOptions {
     theme?: Theme;
     /** The status line's items, along the bottom row; none, no status line */
     status?: readonly StatusItem[];
+    /**
+     * Which keyboard shortcuts are shown for: "mac" (Opt+X) or "pc" (Alt+X). Left out, the host
+     * finds out from the browser (see TuiScreen).
+     */
+    platform?: KeyPlatform;
     /** Gets every command nothing else took: a status line item's, a menu's, a button's */
     onCommand?: (command: string) => void;
 }
@@ -46,6 +51,9 @@ export class TuiApp implements ViewHost {
     readonly statusLine: StatusLine | null;
 
     private currentTheme: Theme;
+    private currentPlatform: KeyPlatform;
+    /** Whether the app's owner chose the platform, rather than the host */
+    readonly platformChosen: boolean;
     private readonly onCommand: ((command: string) => void) | undefined;
     private readonly root: Group;
     /** Where each frame is drawn from scratch, before it's copied to the grid */
@@ -59,6 +67,8 @@ export class TuiApp implements ViewHost {
         this.columns = options.columns ?? 80;
         this.rows = options.rows ?? 25;
         this.currentTheme = options.theme ?? TURBO_VISION;
+        this.currentPlatform = options.platform ?? "pc";
+        this.platformChosen = options.platform !== undefined;
         this.onCommand = options.onCommand;
         this.grid = new CellGrid(this.columns, this.rows);
         this.back = new CellGrid(this.columns, this.rows);
@@ -150,6 +160,17 @@ export class TuiApp implements ViewHost {
     setTheme(theme: Theme): void {
         if (theme === this.currentTheme) return;
         this.currentTheme = theme;
+        this.invalidate();
+    }
+
+    get platform(): KeyPlatform {
+        return this.currentPlatform;
+    }
+
+    /** Shows keyboard shortcuts for another platform's keyboard. */
+    setPlatform(platform: KeyPlatform): void {
+        if (platform === this.currentPlatform) return;
+        this.currentPlatform = platform;
         this.invalidate();
     }
 
