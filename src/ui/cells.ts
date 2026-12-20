@@ -17,6 +17,15 @@ export interface CellPainterOptions {
      * ways, in the middle of it ("box", for a whole screen of cells, such as a window's).
      */
     fit?: "width" | "box";
+    /** For "box": the shortest a cell can be, in CSS pixels; a grid that doesn't fit scrolls */
+    smallestRow?: number;
+    /** For "box": a multiple of the size (e.g. a player's text size), which can overflow too */
+    scale?: number;
+    /**
+     * Called with cells' size, in CSS pixels, when it changes (it's --cell-width and
+     * --cell-height on `frame` too). The first time is as the painter's made.
+     */
+    onResize?: (cell: { width: number; height: number }) => void;
 }
 
 /**
@@ -35,6 +44,14 @@ export class CellPainter {
     private readonly rows: HTMLElement[] = [];
     private readonly observer: ResizeObserver;
     private readonly fit: "width" | "box";
+    private readonly smallestRow: number;
+    private scale: number;
+    private readonly onResize: CellPainterOptions["onResize"];
+    /**
+     * What the rows are in, sized to them: anything laid over the cells goes in it, placed by
+     * its --cell-width and --cell-height (CSS pixels).
+     */
+    readonly frame = document.createElement("div");
     private rowHeight = 0;
     /** A cell's width, in CSS pixels */
     private cellWidth = 0;
@@ -44,14 +61,16 @@ export class CellPainter {
         this.box = box;
         this.grid = grid;
         this.fit = options.fit ?? "width";
+        this.smallestRow = options.smallestRow ?? 0;
+        this.scale = options.scale ?? 1;
+        this.onResize = options.onResize;
         if (this.fit === "box") box.classList.add("cells-box");
         this.cells.className = "cells";
         this.cells.setAttribute("aria-hidden", "true");
         this.cells.style.fontFamily = fontStack(CELL_FONT);
-        const frame = document.createElement("div");
-        frame.className = "cells-frame";
-        frame.append(this.cells);
-        box.replaceChildren(frame);
+        this.frame.className = "cells-frame";
+        this.frame.append(this.cells);
+        box.replaceChildren(this.frame);
         this.observer = new ResizeObserver(this.resize);
         this.observer.observe(box);
         window.addEventListener("resize", this.resize);
@@ -63,6 +82,18 @@ export class CellPainter {
         window.removeEventListener("resize", this.resize);
         this.box.classList.remove("cells-box");
         this.box.replaceChildren();
+    }
+
+    /** Makes cells a multiple of their size (see CellPainterOptions.scale). */
+    setScale(scale: number): void {
+        if (scale === this.scale) return;
+        this.scale = scale;
+        this.resize();
+    }
+
+    /** A cell's size, in CSS pixels (zero until it's been laid out). */
+    get cellSize(): { width: number; height: number } {
+        return { width: this.cellWidth, height: this.rowHeight };
     }
 
     /** The cell at a place in the window (e.g. a click's clientX and clientY), if it's on one. */
@@ -116,7 +147,7 @@ export class CellPainter {
                 const { fg, bg, blink, through } = run;
                 span.className = through
                     ? through
-                    : `${PC_COLORS[fg]} on-${PC_COLORS[bg]}${blink ? " blink" : ""}`;
+                    : `${PC_COLORS[fg]} on-${PC_COLORS[bg]}${blink ? " blink" : ""}${run.underline ? " underline" : ""}`;
                 span.textContent = run.text;
                 return span;
             }),
@@ -137,6 +168,8 @@ export class CellPainter {
                 ratio,
                 pixelWidth: PIXEL_WIDTH,
                 pixelHeight: PIXEL_HEIGHT,
+                smallest: this.smallestRow,
+                scale: this.scale,
             });
             if (!fit) return;
             ({ width, height } = fit);
@@ -160,13 +193,14 @@ export class CellPainter {
         style.transform = scaled ? `scale(${1 / ratio})` : "";
         this.rowHeight = height / ratio;
         this.cellWidth = width / ratio;
-        const frame = this.cells.parentElement;
-        if (frame) frame.style.width = `${(width * this.grid.columns) / ratio}px`;
+        this.frame.style.width = `${(width * this.grid.columns) / ratio}px`;
+        this.frame.style.setProperty("--cell-width", `${this.cellWidth}px`);
+        this.frame.style.setProperty("--cell-height", `${this.rowHeight}px`);
         this.fitHeight();
+        this.onResize?.(this.cellSize);
     };
 
     private fitHeight(): void {
-        const frame = this.cells.parentElement;
-        if (frame) frame.style.height = `${this.rowHeight * this.grid.rows}px`;
+        this.frame.style.height = `${this.rowHeight * this.grid.rows}px`;
     }
 }

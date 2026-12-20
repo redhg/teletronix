@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CellGrid, type CellStyle, CLEAR, PLAIN, SHADE } from "./cells.ts";
+import { CellGrid, type CellStyle, CLEAR, contrast, PLAIN, SHADE } from "./cells.ts";
 
 const YELLOW_ON_BLUE: CellStyle = { fg: 14, bg: 1, blink: false };
 
@@ -91,5 +91,33 @@ describe("a grid of cells", () => {
         it("only from a grid as wide", () => {
             expect(() => new CellGrid(5).copy(new CellGrid(6))).toThrow();
         });
+    });
+});
+
+describe("the PC's colors", () => {
+    it("contrast as WCAG measures it", () => {
+        expect(contrast(0, 15)).toBeCloseTo(21);
+        expect(contrast(15, 0)).toBeCloseTo(21);
+        expect(contrast(7, 7)).toBe(1);
+        // black on gray, and red on gray (too little for text)
+        expect(contrast(0, 7)).toBeCloseTo(9.04, 1);
+        expect(contrast(4, 7)).toBeCloseTo(3.34, 1);
+    });
+});
+
+describe("underlined cells", () => {
+    it("run apart from the rest", () => {
+        const grid = new CellGrid(4, 1);
+        grid.put(0, 1, "x", { ...PLAIN, underline: true });
+        grid.put(0, 2, "y", PLAIN);
+        expect(grid.runs(0).map((run) => [run.text, run.underline ?? false])).toEqual([
+            [" ", false],
+            ["x", true],
+            ["y ", false],
+        ]);
+        const other = new CellGrid(4, 1);
+        expect(other.copy(grid)).toEqual([0]);
+        grid.put(0, 1, "x", PLAIN);
+        expect(other.copy(grid)).toEqual([0]);
     });
 });

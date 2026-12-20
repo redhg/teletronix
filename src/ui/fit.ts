@@ -58,21 +58,33 @@ export interface CellFit {
     /** The font's character width at its own size, and its pixel height (9 and 16, VGA's) */
     pixelWidth: number;
     pixelHeight: number;
+    /**
+     * The shortest a cell can be, in CSS pixels, however small the room: then the grid is
+     * bigger than the room, and scrolls. Default: no shortest.
+     */
+    smallest?: number;
+    /** A multiple of the size, e.g. a player's own text size (default 1): it can overflow too */
+    scale?: number;
 }
 
 /**
  * The biggest cell, in whole screen pixels, that fits a grid of them in the room both ways: a
  * whole multiple of the font's own pixels, so it stays crisp, when that fills most of the
- * room. Null if there's no room at all.
+ * room. No smaller than `smallest`, and then scaled. Null if there's no room and no smallest.
  */
 export function fitCells(fit: CellFit): { width: number; height: number } | null {
     const { columns, rows, ratio, pixelWidth, pixelHeight } = fit;
+    const shape = pixelWidth / pixelHeight;
     const across = Math.floor((fit.width * ratio) / columns);
     // (a cell's height follows from its width: the font's own shape)
-    const down = Math.floor(((fit.height * ratio) / rows) * (pixelWidth / pixelHeight));
+    const down = Math.floor(((fit.height * ratio) / rows) * shape);
     const most = Math.min(across, down);
-    if (most < 1) return null;
     const crisp = Math.floor(most / pixelWidth) * pixelWidth;
-    const width = crisp >= most * CRISP_ENOUGH ? crisp : most;
-    return { width, height: Math.floor((width * pixelHeight) / pixelWidth + 0.01) };
+    const fitted = crisp >= most * CRISP_ENOUGH ? crisp : most;
+    // (as narrow as makes a cell that tall)
+    const least = Math.ceil((fit.smallest ?? 0) * ratio * shape - 0.001);
+    const base = Math.max(fitted, least);
+    const width = Math.floor(base * (fit.scale ?? 1) + 0.001);
+    if (width < 1) return null;
+    return { width, height: Math.floor(width / shape + 0.01) };
 }

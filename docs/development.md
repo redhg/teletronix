@@ -120,6 +120,10 @@ screen: a line said during a reply arrives during it, and shows after it.
   directory, for both readers: Node's (`scripts/zip.ts`) and the browser's (`browser.ts`, with
   `DecompressionStream`). `store.ts` keeps opened ones in IndexedDB; `open.ts` opens them
   (dropped on the page, or Cmd/Ctrl+O).
+- `src/engine/tui/` and `src/ui/tui/`: the text-mode toolkit ([docs](tui.md)). Its views, app and
+  themes, framework-free, are in `src/engine/tui/`, on the cell grid in `src/engine/cells/`; the
+  host that shows them (`TuiScreen`, and the accessible elements, `Mirror.tsx`) is in
+  `src/ui/tui/`, with its demo (`?tui`) in `demo/`.
 - `src/ui/`: the React layer. Per-frame text is written straight to the DOM, so React only
   re-renders on structural changes.
 - `src/assets/fonts/`: the bundled fonts, and the symbol fonts made for the ones that lack box

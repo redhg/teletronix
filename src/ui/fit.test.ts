@@ -83,6 +83,27 @@ describe("fitting cells in a box", () => {
         }
     });
 
+    it("is never shorter than the smallest, and overflows the room for it", () => {
+        const fit = fitCells({ ...SCREEN, width: 640, height: 360, ratio: 1, smallest: 24 });
+        expect(fit?.height).toBeGreaterThanOrEqual(24);
+        expect(25 * (fit?.height ?? 0)).toBeGreaterThan(360);
+        // (it doesn't change a size that's already big enough)
+        expect(fitCells({ ...SCREEN, width: 1440, height: 900, ratio: 1, smallest: 24 })).toEqual({
+            width: 18,
+            height: 32,
+        });
+        // in CSS pixels, on any screen
+        const sharp = fitCells({ ...SCREEN, width: 640, height: 360, ratio: 2, smallest: 24 });
+        expect((sharp?.height ?? 0) / 2).toBeGreaterThanOrEqual(24);
+    });
+
+    it("scales with a text size, past the room", () => {
+        const usual = fitCells({ ...SCREEN, width: 1440, height: 900, ratio: 1 });
+        const double = fitCells({ ...SCREEN, width: 1440, height: 900, ratio: 1, scale: 2 });
+        expect(double?.width).toBe(2 * (usual?.width ?? 0));
+        expect(double?.height).toBe(2 * (usual?.height ?? 0));
+    });
+
     it("has nothing for no room", () => {
         expect(fitCells({ ...SCREEN, width: 0, height: 700, ratio: 1 })).toBeNull();
     });

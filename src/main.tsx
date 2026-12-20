@@ -16,6 +16,10 @@ exposeVersion();
 
 if (params.has("version")) {
     import("./ui/start-version.tsx").then(({ startVersion }) => startVersion(root));
+} else if (params.has("tui") && (import.meta.env.DEV || import.meta.env.VITE_TUI_DEMO)) {
+    // the text-mode toolkit's demo: on the dev server, and in the browser tests' build, until
+    // it's ready to ship
+    import("./ui/tui/demo/start.tsx").then(({ startTuiDemo }) => startTuiDemo(root));
 } else if (params.has("gm")) {
     import("./remote/start.tsx").then(({ startGm }) => startGm(root, params));
 } else if (params.has("edit")) {

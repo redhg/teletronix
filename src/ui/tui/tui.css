@@ -1,0 +1,58 @@
+/* A text-mode app over the whole window (see TuiScreen) */
+.tui-screen {
+    position: fixed;
+    inset: 0;
+    background: #000000;
+}
+
+.tui-screen:focus {
+    outline: none;
+}
+
+.tui-box {
+    width: 100%;
+    height: 100%;
+}
+
+/* The accessible elements, over their cells (see Mirror): their text is the real text, for
+   assistive technology and the reader's own styles, but the cells are what's seen. */
+.tui-access,
+.tui-access * {
+    position: absolute;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: transparent;
+    font: inherit;
+    font-size: calc(var(--cell-height) * 0.6);
+    line-height: var(--cell-height);
+    text-align: start;
+    white-space: pre;
+    overflow: hidden;
+}
+
+.tui-access {
+    inset: 0;
+    overflow: visible;
+    /* (only its elements take clicks; between them, the cells do) */
+    pointer-events: none;
+}
+
+.tui-access [data-tui-id] {
+    overflow: visible;
+}
+
+.tui-access button,
+.tui-access [tabindex] {
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+/* Something with the focus that doesn't draw it in its cells: a ring, in colors that stand out
+   from any of the PC's (3:1 at the least, WCAG 1.4.11) */
+.tui-access :focus-visible:not([data-tui-focus-drawn]) {
+    outline: 2px solid #ffff55;
+    outline-offset: -2px;
+    box-shadow: inset 0 0 0 4px #000000;
+}

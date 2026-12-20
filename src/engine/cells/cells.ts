@@ -21,6 +21,44 @@ export const PC_COLORS = [
     "white",
 ] as const;
 
+/** The PC's colors as they look, in the same order (as src/styles/pc-colors.css has them). */
+export const PC_RGB: readonly (readonly [number, number, number])[] = [
+    [0x00, 0x00, 0x00],
+    [0x00, 0x00, 0xaa],
+    [0x00, 0xaa, 0x00],
+    [0x00, 0xaa, 0xaa],
+    [0xaa, 0x00, 0x00],
+    [0xaa, 0x00, 0xaa],
+    [0xaa, 0x55, 0x00],
+    [0xaa, 0xaa, 0xaa],
+    [0x55, 0x55, 0x55],
+    [0x55, 0x55, 0xff],
+    [0x55, 0xff, 0x55],
+    [0x55, 0xff, 0xff],
+    [0xff, 0x55, 0x55],
+    [0xff, 0x55, 0xff],
+    [0xff, 0xff, 0x55],
+    [0xff, 0xff, 0xff],
+];
+
+/**
+ * How much two of the PC's colors differ in brightness, as WCAG measures it: from 1 (the same)
+ * to 21 (black and white). Text needs 4.5, and other things that must be seen 3.
+ */
+export function contrast(a: number, b: number): number {
+    const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return ((high ?? 0) + 0.05) / ((low ?? 0) + 0.05);
+}
+
+/** A color's relative luminance, as WCAG defines it. */
+function luminance(color: number): number {
+    const [r = 0, g = 0, b = 0] = (PC_RGB[color] ?? [0, 0, 0]).map((channel) => {
+        const c = channel / 255;
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
 /**
  * What shows through a cell instead of its own character and colors: whatever is behind the
  * grid ("clear"), or that, darkened ("shade", a shadow cast on it). Only for a grid drawn over
@@ -33,6 +71,8 @@ export interface CellStyle {
     fg: number;
     bg: number;
     blink: boolean;
+    /** A line under the character, e.g. under a menu's hotkey letter */
+    underline?: boolean;
     /** Left out for a cell that's drawn as itself */
     through?: CellThrough;
 }
@@ -55,7 +95,12 @@ export interface Cell {
 }
 
 const sameStyle = (a: Readonly<CellStyle>, b: Readonly<CellStyle>) =>
-    a === b || (a.fg === b.fg && a.bg === b.bg && a.blink === b.blink && a.through === b.through);
+    a === b ||
+    (a.fg === b.fg &&
+        a.bg === b.bg &&
+        a.blink === b.blink &&
+        a.through === b.through &&
+        Boolean(a.underline) === Boolean(b.underline));
 
 /**
  * Cells a set number of columns wide, and either as many rows as are drawn on, or a set
@@ -196,6 +241,7 @@ export class CellGrid {
                 last.through === through &&
                 (through !== undefined ||
                     (last.bg === style.bg &&
+                        Boolean(last.underline) === Boolean(style.underline) &&
                         (char === " " || (last.fg === style.fg && last.blink === style.blink))));
             if (same) last.text += char;
             else {
@@ -204,6 +250,7 @@ export class CellGrid {
                     fg: style.fg,
                     bg: style.bg,
                     blink: style.blink,
+                    ...(style.underline && !through ? { underline: true } : {}),
                     ...(through ? { through } : {}),
                 });
             }

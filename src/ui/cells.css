@@ -28,8 +28,13 @@
    block the row's full height, so neighboring rows meet without a seam. */
 .cells-box {
     display: grid;
-    place-items: center;
-    overflow: hidden;
+    /* (bigger than the box, it scrolls from its top left: a player's zoom or text size) */
+    place-items: safe center;
+    overflow: auto;
+}
+
+.cells-box .cells-frame {
+    position: relative;
 }
 
 .cells-box .cells {
@@ -49,4 +54,12 @@
 
 .cells .shade {
     background: rgb(0 0 0 / 0.5);
+}
+
+/* a line under the character, a font pixel thick, e.g. under a menu's hotkey letter */
+.cells .underline {
+    text-decoration: underline;
+    text-decoration-thickness: calc(1em / 16);
+    text-underline-offset: calc(2em / 16);
+    text-decoration-skip-ink: none;
 }

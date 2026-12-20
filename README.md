@@ -61,6 +61,8 @@ what happened at 03:14 (for the GM: [Running Tape 7](docs/at-the-table.md#runnin
 - **[The editor](docs/editor.md):** `?edit`, for writing programs with forms and a live preview.
 - **[At the table](docs/at-the-table.md):** kiosk mode, the GM's remote control, and playing
   offline.
+- **[The text-mode toolkit](docs/tui.md):** Turbo Vision-style apps in a PC's cells, for programs
+  built on Teletronix in TypeScript (being built).
 - **[Development](docs/development.md):** the tests, and how the code is laid out.
 - **[Reference](docs/reference.md):** every property, with its type and default, generated from
   the schema.
