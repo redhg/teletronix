@@ -19,9 +19,19 @@ import { Window } from "./window.ts";
 export interface TuiAppOptions {
     /** What the app is called, for assistive technology (its region's name) */
     label: string;
-    /** The screen's size in cells (default: 80 by 25) */
+    /**
+     * The screen's size in cells (default: 80 by 25). With `fill`, or after `resize`, the
+     * least it's made.
+     */
     columns?: number;
     rows?: number;
+    /**
+     * Whether it fills the browser window (TuiScreen makes it as many cells as fit), rather
+     * than being a set size made as big as fits.
+     */
+    fill?: boolean;
+    /** Called when its size changes (see resize), e.g. to lay out its windows again */
+    onResize?: (columns: number, rows: number) => void;
     /** Its colors (default: TURBO_VISION) */
     theme?: Theme;
     /** The menu bar's menus, along the top row; none, no menu bar */
@@ -72,8 +82,10 @@ export interface TuiSnapshot {
  */
 export class TuiApp implements ViewHost {
     readonly label: string;
-    readonly columns: number;
-    readonly rows: number;
+    /** Whether it fills the browser window (see TuiAppOptions.fill) */
+    readonly fill: boolean;
+    /** The least it's made (see resize) */
+    readonly smallest: { readonly columns: number; readonly rows: number };
     /** What's on the screen, once paint() has brought it up to date */
     readonly grid: CellGrid;
     readonly desktop: Desktop;
@@ -85,6 +97,7 @@ export class TuiApp implements ViewHost {
     private currentTheme: Theme;
     private currentPlatform: KeyPlatform;
     private readonly onCommand: ((command: string) => void) | undefined;
+    private readonly onResize: TuiAppOptions["onResize"];
     private readonly root: Group;
     /** Where each frame is drawn from scratch, before it's copied to the grid */
     private readonly back: CellGrid;
@@ -96,16 +109,19 @@ export class TuiApp implements ViewHost {
 
     constructor(options: TuiAppOptions) {
         this.label = options.label;
-        this.columns = options.columns ?? 80;
-        this.rows = options.rows ?? 25;
+        this.fill = options.fill ?? false;
+        const columns = options.columns ?? 80;
+        const rows = options.rows ?? 25;
+        this.smallest = { columns, rows };
+        this.onResize = options.onResize;
         this.currentTheme = options.theme ?? TURBO_VISION;
         this.currentPlatform = options.platform ?? "pc";
         this.platformChosen = options.platform !== undefined;
         this.onCommand = options.onCommand;
-        this.grid = new CellGrid(this.columns, this.rows);
-        this.back = new CellGrid(this.columns, this.rows);
+        this.grid = new CellGrid(columns, rows);
+        this.back = new CellGrid(columns, rows);
 
-        this.root = new Group({ x: 0, y: 0, width: this.columns, height: this.rows });
+        this.root = new Group({ x: 0, y: 0, width: columns, height: rows });
         this.root.viewHost = this;
         const menus = options.menus ?? [];
         const status = options.status ?? [];
@@ -114,19 +130,52 @@ export class TuiApp implements ViewHost {
         this.desktop = new Desktop({
             x: 0,
             y: top,
-            width: this.columns,
-            height: this.rows - top - bottom,
+            width: columns,
+            height: rows - top - bottom,
         });
         this.root.insert(this.desktop);
         this.root.focus(this.desktop);
-        this.menuBar = top
-            ? new MenuBar({ x: 0, y: 0, width: this.columns, height: 1 }, menus)
-            : null;
+        this.menuBar = top ? new MenuBar({ x: 0, y: 0, width: columns, height: 1 }, menus) : null;
         if (this.menuBar) this.root.insert(this.menuBar);
         this.statusLine = bottom
-            ? new StatusLine({ x: 0, y: this.rows - 1, width: this.columns, height: 1 }, status)
+            ? new StatusLine({ x: 0, y: rows - 1, width: columns, height: 1 }, status)
             : null;
         if (this.statusLine) this.root.insert(this.statusLine);
+    }
+
+    /** Its width, in cells */
+    get columns(): number {
+        return this.grid.columns;
+    }
+
+    /** Its height, in cells */
+    get rows(): number {
+        return this.grid.rows;
+    }
+
+    /**
+     * Makes it another size, but no smaller than it was made (TuiScreen does this, for an app
+     * that fills the window). The menu bar and status line stretch, the desktop with them, and
+     * a window that no longer fits is moved back in as far as it'll go. An open menu shuts.
+     */
+    resize(columns: number, rows: number): void {
+        const width = Math.max(this.smallest.columns, Math.floor(columns));
+        const height = Math.max(this.smallest.rows, Math.floor(rows));
+        if (width === this.columns && height === this.rows) return;
+        this.grid.resize(width, height);
+        this.back.resize(width, height);
+        this.root.bounds = { x: 0, y: 0, width, height };
+        const top = this.menuBar ? 1 : 0;
+        const bottom = this.statusLine ? 1 : 0;
+        this.desktop.bounds = { x: 0, y: top, width, height: height - top - bottom };
+        if (this.menuBar) {
+            this.menuBar.leave();
+            this.menuBar.bounds = { x: 0, y: 0, width, height: 1 };
+        }
+        if (this.statusLine) this.statusLine.bounds = { x: 0, y: height - 1, width, height: 1 };
+        for (const window of this.windows) window.fitIn(this.desktop.bounds);
+        this.invalidate();
+        this.onResize?.(width, height);
     }
 
     // ─── Windows ────────────────────────────────────────────────────────────

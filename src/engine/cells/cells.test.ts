@@ -21,6 +21,18 @@ describe("a grid of cells", () => {
         expect(screen.toString().split("\n").at(-1)).toBe("last");
     });
 
+    it("changes size, emptied", () => {
+        const screen = new CellGrid(4, 2);
+        write(screen, 0, 0, "abcd");
+        screen.resize(6, 3);
+        expect([screen.columns, screen.rows]).toEqual([6, 3]);
+        expect(screen.toString()).toBe("\n\n");
+        write(screen, 2, 0, "abcdefgh");
+        expect(screen.toString().split("\n").at(-1)).toBe("abcdef");
+        screen.resize(2);
+        expect([screen.columns, screen.rows]).toEqual([2, 3]);
+    });
+
     it("reads back what's drawn, and nothing outside it", () => {
         const grid = new CellGrid(4, 2);
         grid.put(1, 2, "╬", YELLOW_ON_BLUE);

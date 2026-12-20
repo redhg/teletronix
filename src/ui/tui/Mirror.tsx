@@ -109,5 +109,9 @@ export function Mirror({ tree, cell, columns, rows, focus, onActivate }: Props) 
         );
     };
 
-    return <div className="tui-access">{render(tree, { left: 0, top: 0 })}</div>;
+    return (
+        <div className="tui-access" data-tui-columns={columns} data-tui-rows={rows}>
+            {render(tree, { left: 0, top: 0 })}
+        </div>
+    );
 }

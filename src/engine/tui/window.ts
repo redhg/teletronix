@@ -149,6 +149,23 @@ export class Window extends Group {
         this.invalidate();
     }
 
+    /**
+     * Moves it into an area (the desktop, in its own cells) as far as it'll go, e.g. once the
+     * screen's smaller: what sticks out to the right or below comes in, but never past the
+     * top left.
+     */
+    fitIn(area: Rect): void {
+        const { x, y, width, height } = this.bounds;
+        // (along one way: in from the far side, if it sticks out there, as far as it goes;
+        // partly off the near side, as it was dragged, it stays that way)
+        const inside = (at: number, size: number, room: number) =>
+            at + size <= room ? at : Math.max(Math.min(at, 0), room - size);
+        const placed = { x: inside(x, width, area.width), y: inside(y, height, area.height) };
+        if (placed.x === x && placed.y === y) return;
+        this.bounds = { ...this.bounds, ...placed };
+        this.invalidate();
+    }
+
     override activate(id: string): void {
         if (id === this.closeId) this.close();
         else if (id === this.id) this.select();

@@ -67,6 +67,7 @@ export function startTuiDemo(root: Root): void {
     };
     const app: TuiApp = new TuiApp({
         label: "Turbo Vision demo",
+        fill: true,
         menus: menusFor(THEMES[0] ?? TURBO_VISION),
         status: [
             { key: "Alt+X", text: "Exit", command: "quit" },

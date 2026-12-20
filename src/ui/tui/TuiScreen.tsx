@@ -22,7 +22,8 @@ interface Props {
     /**
      * A multiple of the cells' size, e.g. the player's own text size (default 1). Cells are
      * never shorter than 24 CSS pixels, before it: a screen that's bigger than the window
-     * scrolls, and whatever has the focus is scrolled into view.
+     * scrolls, and whatever has the focus is scrolled into view. For an app that fills the
+     * window (TuiAppOptions.fill), they're that size, and as many as fit.
      */
     textSize?: number;
 }
@@ -47,7 +48,7 @@ export function detectPlatform(): KeyPlatform {
 }
 
 /**
- * Shows an app over the whole window: its cells, as big as fit (see textSize), and its
+ * Shows an app over the whole window: its cells, as big as fit, or as many (see textSize), and its
  * accessible elements over them (see Mirror). It passes the app keys and clicks.
  */
 export function TuiScreen({ app, textSize = 1 }: Props) {
@@ -73,20 +74,28 @@ export function TuiScreen({ app, textSize = 1 }: Props) {
         const target = box.current;
         if (!target) return;
         const cells = new CellPainter(target, app.grid, {
-            fit: "box",
+            fit: app.fill ? "fill" : "box",
             smallestRow: TARGET_SIZE,
             onResize: setCell,
+            onFill: (columns, rows) => app.resize(columns, rows),
         });
         painter.current = cells;
-        app.paint();
-        cells.draw(Array.from({ length: app.rows }, (_, row) => row));
+        // (all of it, the first time and at another size)
+        let drawn = "";
+        const draw = () => {
+            const changed = app.paint();
+            const size = `${app.columns}×${app.rows}`;
+            cells.draw(size === drawn ? changed : Array.from({ length: app.rows }, (_, r) => r));
+            drawn = size;
+        };
+        draw();
         setFrame(cells.frame);
         let frameRequest = 0;
         const stop = app.subscribe(() => {
             if (frameRequest) return;
             frameRequest = requestAnimationFrame(() => {
                 frameRequest = 0;
-                cells.draw(app.paint());
+                draw();
             });
         });
         return () => {

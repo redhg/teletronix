@@ -108,3 +108,61 @@ describe("windows", () => {
         expect(app.getSnapshot().focus).toBe(notes.id);
     });
 });
+
+describe("an app that changes size", () => {
+    const menus = [{ title: "~F~ile", items: [{ text: "E~x~it", command: "quit" }] }];
+    const status = [{ key: "Alt+X", text: "Exit", command: "quit" }];
+
+    it("stretches its menu bar, desktop and status line, and says so", () => {
+        const onResize = vi.fn();
+        const app = new TuiApp({ label: "Test", menus, status, fill: true, onResize });
+        app.resize(100, 30);
+        expect([app.columns, app.rows]).toEqual([100, 30]);
+        expect(onResize).toHaveBeenCalledWith(100, 30);
+        expect(app.desktop.bounds).toEqual({ x: 0, y: 1, width: 100, height: 28 });
+        const rows = screen(app);
+        expect(rows).toHaveLength(30);
+        expect(rows[1]).toBe("░".repeat(100));
+        expect(rows[29]).toMatch(/^ {2}Alt\+X Exit/);
+        expect(
+            [...accessNodes(app.getSnapshot().tree)].find((n) => n.name === "Exit")?.rect?.y,
+        ).toBe(29);
+    });
+
+    it("is never smaller than it was made", () => {
+        const onResize = vi.fn();
+        const app = new TuiApp({ label: "Test", columns: 60, rows: 20, fill: true, onResize });
+        app.resize(10, 5);
+        expect([app.columns, app.rows]).toEqual([60, 20]);
+        expect(onResize).not.toHaveBeenCalled();
+        app.resize(61.7, 3);
+        expect([app.columns, app.rows]).toEqual([61, 20]);
+    });
+
+    it("moves windows that stick out back in, as far as they go", () => {
+        const app = new TuiApp({ label: "Test", fill: true });
+        app.resize(120, 40);
+        const wide = app.open(
+            new Window({ title: "Wide", bounds: { x: 90, y: 30, width: 30, height: 8 } }),
+        );
+        const huge = app.open(
+            new Window({ title: "Huge", bounds: { x: 50, y: 2, width: 110, height: 10 } }),
+        );
+        const left = app.open(
+            new Window({ title: "Left", bounds: { x: -10, y: 5, width: 20, height: 5 } }),
+        );
+        app.resize(80, 25);
+        expect(wide.bounds).toMatchObject({ x: 50, y: 17 });
+        expect(huge.bounds).toMatchObject({ x: 0, y: 2 });
+        expect(left.bounds).toMatchObject({ x: -10, y: 5 });
+    });
+
+    it("shuts an open menu", () => {
+        const app = new TuiApp({ label: "Test", menus, fill: true });
+        app.key(press("F10"));
+        app.key(press("ArrowDown"));
+        expect(app.menuBar?.isActive).toBe(true);
+        app.resize(90, 30);
+        expect(app.menuBar?.isActive).toBe(false);
+    });
+});

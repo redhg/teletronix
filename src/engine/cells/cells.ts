@@ -107,18 +107,33 @@ const sameStyle = (a: Readonly<CellStyle>, b: Readonly<CellStyle>) =>
  * number of rows (a screen's 25), with anything drawn below them left out.
  */
 export class CellGrid {
-    readonly columns: number;
+    private width: number;
     /** The set number of rows, if it has one */
-    private readonly fixedRows: number | undefined;
+    private fixedRows: number | undefined;
     private readonly lines: { text: string[]; style: Readonly<CellStyle>[] }[] = [];
     /** What a new row is filled with */
     private readonly blank: Readonly<CellStyle>;
 
     constructor(columns: number, rows?: number, blank: Readonly<CellStyle> = PLAIN) {
-        this.columns = columns;
+        this.width = columns;
         this.fixedRows = rows;
         this.blank = blank;
         if (rows !== undefined) this.extend(rows);
+    }
+
+    get columns(): number {
+        return this.width;
+    }
+
+    /**
+     * Makes it another size: as many columns, and a set number of rows (or, left out, the set
+     * number it has, if any). It's emptied.
+     */
+    resize(columns: number, rows: number | undefined = this.fixedRows): void {
+        this.width = columns;
+        this.fixedRows = rows;
+        this.lines.length = 0;
+        this.clear();
     }
 
     get rows(): number {

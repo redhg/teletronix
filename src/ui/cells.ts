@@ -14,13 +14,25 @@ export interface CellPainterOptions {
     /**
      * How big cells are: the size of the text around them, or smaller to fit the box's width
      * ("width", the default, for art in a screen's text); or as big as fits in the box both
-     * ways, in the middle of it ("box", for a whole screen of cells, such as a window's).
+     * ways, in the middle of it ("box", for a whole screen of cells, such as a window's); or
+     * their smallest, for as many as fit to fill the box ("fill": see onFill).
      */
-    fit?: "width" | "box";
-    /** For "box": the shortest a cell can be, in CSS pixels; a grid that doesn't fit scrolls */
+    fit?: "width" | "box" | "fill";
+    /**
+     * For "box" and "fill": the shortest a cell can be, in CSS pixels; a grid that doesn't fit
+     * scrolls
+     */
     smallestRow?: number;
-    /** For "box": a multiple of the size (e.g. a player's text size), which can overflow too */
+    /**
+     * For "box" and "fill": a multiple of the size (e.g. a player's text size), which can
+     * overflow too
+     */
     scale?: number;
+    /**
+     * For "fill": called with how many cells fit in the box, when that changes (the first time
+     * as the painter's made), for the grid to be made that size.
+     */
+    onFill?: (columns: number, rows: number) => void;
     /**
      * Called with cells' size, in CSS pixels, when it changes (it's --cell-width and
      * --cell-height on `frame` too). The first time is as the painter's made.
@@ -43,10 +55,17 @@ export class CellPainter {
     private readonly cells = document.createElement("div");
     private readonly rows: HTMLElement[] = [];
     private readonly observer: ResizeObserver;
-    private readonly fit: "width" | "box";
+    private readonly fit: "width" | "box" | "fill";
     private readonly smallestRow: number;
     private scale: number;
     private readonly onResize: CellPainterOptions["onResize"];
+    private readonly onFill: CellPainterOptions["onFill"];
+    /** How many cells fit, as onFill was last told */
+    private filled = { columns: 0, rows: 0 };
+    /** A cell's size, in screen pixels, and the scale they're drawn at */
+    private screenCell = { width: 0, height: 0, unit: 1 };
+    /** The grid's size when it was last laid out */
+    private laidOut = { columns: -1, rows: -1 };
     /**
      * What the rows are in, sized to them: anything laid over the cells goes in it, placed by
      * its --cell-width and --cell-height (CSS pixels).
@@ -64,7 +83,8 @@ export class CellPainter {
         this.smallestRow = options.smallestRow ?? 0;
         this.scale = options.scale ?? 1;
         this.onResize = options.onResize;
-        if (this.fit === "box") box.classList.add("cells-box");
+        this.onFill = options.onFill;
+        if (this.fit !== "width") box.classList.add("cells-box");
         this.cells.className = "cells";
         this.cells.setAttribute("aria-hidden", "true");
         this.cells.style.fontFamily = fontStack(CELL_FONT);
@@ -108,7 +128,7 @@ export class CellPainter {
         return { row, column };
     }
 
-    /** Draws these rows again, as the grid has them. */
+    /** Draws these rows again, as the grid has them (all of them, once it's another size). */
     draw(changed: Iterable<number>): void {
         while (this.rows.length > this.grid.rows) this.rows.pop()?.remove();
         while (this.rows.length < this.grid.rows) {
@@ -117,7 +137,7 @@ export class CellPainter {
             this.cells.append(row);
         }
         for (const row of changed) this.drawRow(row, this.grid.runs(row));
-        this.fitHeight();
+        this.layOut();
     }
 
     /** Draws the rows in the window with other characters in place of their own. */
@@ -159,7 +179,22 @@ export class CellPainter {
         // in screen pixels
         let width: number;
         let height: number;
-        if (this.fit === "box") {
+        if (this.fit === "fill") {
+            // (the smallest a cell can be: fitted to no room)
+            const fit = fitCells({
+                columns: 1,
+                rows: 1,
+                width: 0,
+                height: 0,
+                ratio,
+                pixelWidth: PIXEL_WIDTH,
+                pixelHeight: PIXEL_HEIGHT,
+                smallest: this.smallestRow,
+                scale: this.scale,
+            });
+            if (!fit) return;
+            ({ width, height } = fit);
+        } else if (this.fit === "box") {
             const fit = fitCells({
                 columns: this.grid.columns,
                 rows: Math.max(1, this.grid.rows),
@@ -189,18 +224,33 @@ export class CellPainter {
         const { style } = this.cells;
         style.fontSize = `${size * unit}px`;
         style.lineHeight = `${height * unit}px`;
-        style.width = `${width * this.grid.columns * unit}px`;
         style.transform = scaled ? `scale(${1 / ratio})` : "";
+        this.screenCell = { width, height, unit };
         this.rowHeight = height / ratio;
         this.cellWidth = width / ratio;
-        this.frame.style.width = `${(width * this.grid.columns) / ratio}px`;
         this.frame.style.setProperty("--cell-width", `${this.cellWidth}px`);
         this.frame.style.setProperty("--cell-height", `${this.rowHeight}px`);
-        this.fitHeight();
+        this.layOut(true);
         this.onResize?.(this.cellSize);
+        if (this.fit === "fill") {
+            const filled = {
+                columns: Math.floor((this.box.clientWidth * ratio) / width),
+                rows: Math.floor((this.box.clientHeight * ratio) / height),
+            };
+            if (filled.columns === this.filled.columns && filled.rows === this.filled.rows) return;
+            this.filled = filled;
+            this.onFill?.(filled.columns, filled.rows);
+        }
     };
 
-    private fitHeight(): void {
-        this.frame.style.height = `${this.rowHeight * this.grid.rows}px`;
+    /** Sizes the rows and the frame to the grid (if they aren't, or `again`). */
+    private layOut(again = false): void {
+        const { columns, rows } = this.grid;
+        if (!again && columns === this.laidOut.columns && rows === this.laidOut.rows) return;
+        this.laidOut = { columns, rows };
+        const { width, unit } = this.screenCell;
+        this.cells.style.width = `${width * columns * unit}px`;
+        this.frame.style.width = `${this.cellWidth * columns}px`;
+        this.frame.style.height = `${this.rowHeight * rows}px`;
     }
 }

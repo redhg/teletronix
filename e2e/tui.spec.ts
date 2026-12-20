@@ -154,11 +154,15 @@ async function cellCentre(page: Page, x: number, y: number): Promise<{ x: number
     const frame = await page.locator(".cells-frame").boundingBox();
     const row = await rows(page).first().boundingBox();
     if (!frame || !row) throw new Error("no cells");
-    const width = frame.width / 80;
+    const columns = await page.locator(".tui-access").getAttribute("data-tui-columns");
+    const width = frame.width / Number(columns ?? 80);
     return { x: frame.x + (x + 0.5) * width, y: frame.y + (y + 0.5) * row.height };
 }
 
 test.describe("the text-mode toolkit", () => {
+    // (the demo fills the window: this one's 80×25 cells of the smallest size, 14×24 pixels)
+    test.use({ viewport: { width: 1120, height: 600 } });
+
     test("draws a menu bar, a desktop, windows, and a status line", async ({ page }) => {
         await openDemo(page);
         await expect(rows(page).first()).toContainText("File  Window  Options  Help");
@@ -350,6 +354,42 @@ test.describe("the text-mode toolkit", () => {
 
     test("has targets big enough to hit", async ({ page }) => {
         await openDemo(page);
+        await expectTargetsBigEnough(page);
+    });
+
+    test("fills the window with cells, and keeps windows in it as it's made smaller", async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1400, height: 720 });
+        await pretendPlatform(page, "pc");
+        await page.goto("./?tui");
+        const access = page.locator(".tui-access");
+        await expect(access).toHaveAttribute("data-tui-columns", "100");
+        await expect(access).toHaveAttribute("data-tui-rows", "30");
+        await expect(rows(page)).toHaveCount(30);
+        const cells = await readCells(page);
+        expect(cells[1]).toHaveLength(100);
+        expect(cells[29]?.map((cell) => cell.char).join("")).toMatch(/^ {2}Alt\+X Exit/);
+        await expect(page.getByRole("button", { name: "Exit" })).toHaveAttribute(
+            "data-tui-cells",
+            /^\d+,29,/,
+        );
+        // Ship's log, dragged to the right edge, comes back in as the window gets smaller
+        const log = page.getByRole("group", { name: "Ship's log" });
+        await expect(log).toHaveAttribute("data-tui-cells", "30,9,44,13");
+        const from = await cellCentre(page, 40, 9);
+        const to = await cellCentre(page, 66, 9);
+        await page.mouse.move(from.x, from.y);
+        await page.mouse.down();
+        await page.mouse.move(to.x, to.y, { steps: 4 });
+        await page.mouse.up();
+        await expect(log).toHaveAttribute("data-tui-cells", "56,9,44,13");
+        await page.setViewportSize({ width: 1120, height: 600 });
+        await expect(access).toHaveAttribute("data-tui-columns", "80");
+        await expect(rows(page)).toHaveCount(25);
+        await expect(log).toHaveAttribute("data-tui-cells", "36,9,44,13");
+        await expect(log).toBeFocused();
+        await expectCellsAgree(page);
         await expectTargetsBigEnough(page);
     });
 

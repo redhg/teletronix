@@ -72,6 +72,13 @@ root.render(<TuiScreen app={app} />);
 - **Size:** 80×25 cells, by default (`columns`, `rows`). `TuiScreen` makes them as big as fit
   the window, but never shorter than 24 CSS pixels; `textSize` makes them bigger. A screen
   bigger than the window scrolls.
+- **Filling the window:** with `fill: true`, the app is as many cells as fit the window
+  instead, at their smallest (24 CSS pixels high, times `textSize`), and changes with it.
+  `columns` and `rows` are then the least it's made: a smaller window scrolls, as above.
+  When its size changes, the menu bar and status line stretch, a window that sticks out is
+  moved back in as far as it goes, an open menu shuts, and `onResize(columns, rows)` is
+  called, to lay out windows again. `app.resize(columns, rows)` changes the size itself. Zoom
+  makes cells bigger, so fewer fit.
 
 ## Accessibility
 The toolkit meets WCAG 2.2 AA, with two parts of it decided otherwise, on purpose (below).
