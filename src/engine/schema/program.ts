@@ -630,21 +630,11 @@ function normalizeContent(items: readonly unknown[], prefix: string): Element[] 
     });
 }
 
-/** Cross-reference checks that a JSON Schema can't express. */
-function checkReferences(program: Program, ctx: z.RefinementCtx): void {
-    if (program.screens.size === 0) {
-        ctx.addIssue({ code: "custom", path: ["screens"], message: "Add at least one screen" });
-        return;
-    }
-
-    if (!program.screens.has(program.start)) {
-        ctx.addIssue({
-            code: "custom",
-            path: ["config", "start"],
-            message: `Unknown start screen "${program.start}"`,
-        });
-    }
-
+/**
+ * The checks of what a program's parts name (its variables, screens, sounds…) against what it
+ * has: for the program itself as it loads, and for actions sent to it as it runs.
+ */
+function checksOf(program: Program) {
     const unknownSound = (name: string | undefined) =>
         name !== undefined &&
         !program.sounds.has(name) &&
@@ -652,27 +642,6 @@ function checkReferences(program: Program, ctx: z.RefinementCtx): void {
         !isBuiltInSound(name)
             ? `Unknown sound "${name}"`
             : null;
-    // ambience loops an audio file
-    const ambienceProblem = (name: string | false | undefined) => {
-        if (name === undefined || name === false || program.audio.has(name)) return null;
-        return program.sounds.has(name)
-            ? `"${name}" is a generated sound: ambience plays an audio file ({ "src": … })`
-            : `Unknown sound "${name}"`;
-    };
-    const configAmbience = ambienceProblem(program.ambience);
-    if (configAmbience) {
-        ctx.addIssue({ code: "custom", path: ["config", "ambience"], message: configAmbience });
-    }
-    for (const screen of program.screens.values()) {
-        const problem = ambienceProblem(screen.ambience);
-        if (problem) {
-            ctx.addIssue({
-                code: "custom",
-                path: ["screens", screen.id, "ambience"],
-                message: problem,
-            });
-        }
-    }
     // conditions can test timers too, as their seconds
     const testable = new Map<string, VariableValue>(program.variables);
     for (const name of program.timers.keys()) testable.set(name, 0);
@@ -691,8 +660,6 @@ function checkReferences(program: Program, ctx: z.RefinementCtx): void {
             }
         });
     }
-    // who answers a chat knows it by its name
-    const chatNames = new Set<string>();
     const actionProblems = (action: Action): string[] =>
         action.flatMap((choice) => [
             ...(choice.frame !== undefined && !frameNames.has(choice.frame)
@@ -715,6 +682,73 @@ function checkReferences(program: Program, ctx: z.RefinementCtx): void {
             // (a video's onEnd is an action too)
             ...(choice.view?.onEnd ? actionProblems(choice.view.onEnd) : []),
         ]);
+    return { unknownSound, testable, conditionProblems, unknownTimer, actionProblems };
+}
+
+/** What's wrong with an action, in this program: what it names that isn't there, wrong types. */
+export const actionProblems = (program: Program, action: Action): string[] =>
+    checksOf(program).actionProblems(action);
+
+/**
+ * An action from outside the program (e.g. a GM's), as written, held to the same rules as the
+ * program's own: the action, or what's wrong with it.
+ */
+export function parseAction(
+    program: Program,
+    input: unknown,
+): { ok: true; action: Action } | { ok: false; reasons: string[] } {
+    const parsed = ActionSchema.safeParse(input);
+    if (!parsed.success) {
+        const reasons = parsed.error.issues.flatMap(explain).map(({ path, message }) => {
+            const at = formatPath(path);
+            return at ? `${at}: ${message}` : message;
+        });
+        return { ok: false, reasons };
+    }
+    const reasons = actionProblems(program, parsed.data);
+    return reasons.length > 0 ? { ok: false, reasons } : { ok: true, action: parsed.data };
+}
+
+/** Cross-reference checks that a JSON Schema can't express. */
+function checkReferences(program: Program, ctx: z.RefinementCtx): void {
+    if (program.screens.size === 0) {
+        ctx.addIssue({ code: "custom", path: ["screens"], message: "Add at least one screen" });
+        return;
+    }
+
+    if (!program.screens.has(program.start)) {
+        ctx.addIssue({
+            code: "custom",
+            path: ["config", "start"],
+            message: `Unknown start screen "${program.start}"`,
+        });
+    }
+
+    const { unknownSound, testable, conditionProblems, unknownTimer, actionProblems } =
+        checksOf(program);
+    // ambience loops an audio file
+    const ambienceProblem = (name: string | false | undefined) => {
+        if (name === undefined || name === false || program.audio.has(name)) return null;
+        return program.sounds.has(name)
+            ? `"${name}" is a generated sound: ambience plays an audio file ({ "src": … })`
+            : `Unknown sound "${name}"`;
+    };
+    const configAmbience = ambienceProblem(program.ambience);
+    if (configAmbience) {
+        ctx.addIssue({ code: "custom", path: ["config", "ambience"], message: configAmbience });
+    }
+    for (const screen of program.screens.values()) {
+        const problem = ambienceProblem(screen.ambience);
+        if (problem) {
+            ctx.addIssue({
+                code: "custom",
+                path: ["screens", screen.id, "ambience"],
+                message: problem,
+            });
+        }
+    }
+    // who answers a chat knows it by its name
+    const chatNames = new Set<string>();
     const report = (path: PropertyKey[], messages: string | string[] | null) => {
         for (const message of [messages ?? []].flat()) {
             ctx.addIssue({ code: "custom", path, message });

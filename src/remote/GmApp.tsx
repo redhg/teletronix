@@ -48,12 +48,13 @@ import {
 } from "./cloud-packages.ts";
 import { newJoinCode, newSecret } from "./codes.ts";
 import { GONE_MS, HEARTBEAT_MS } from "./follow.ts";
-import { changeChat, type GmChats, isChatMessage, receiveChat } from "./gm-chats.ts";
+import { changeChat, type GmChats, isChatMessage, receiveChat, rejectInChat } from "./gm-chats.ts";
 import { type Handout, handoutsOf } from "./handouts.ts";
 import { channelLink, type Link, type LinkStatus, randomId, sessionLink } from "./link.ts";
 import { Players, SendTo, Sharing } from "./Players.tsx";
 import { answerFor, type ShareTarget, sendPackage } from "./packages-share.ts";
 import {
+    type ActionRejected,
     BUILTIN_SOUNDS,
     type BuiltinSound,
     type GmEnvelope,
@@ -61,12 +62,23 @@ import {
     type PlayerMessage,
     type PlayerState,
 } from "./protocol.ts";
+import { Rejected } from "./Rejected.tsx";
+import {
+    addRejection,
+    clearPlace,
+    type Place,
+    placeOf,
+    type Rejection,
+    TAB_OF,
+} from "./rejections.ts";
 import { isLocalHost } from "./relay-address.ts";
 import type { Refusal } from "./relay-protocol.ts";
 import { useWaitingUpdate } from "./update.ts";
 
 /** How long a burst of static lasts. */
 const BURST_MS = 1500;
+/** How many actions to remember sending, for if they're rejected. */
+const PLACES = 200;
 
 type Override = "program" | "on" | "off";
 
@@ -102,7 +114,21 @@ export function GmApp({ name, program }: Props) {
             }
             link.send(envelope);
         }
+        return envelope.id;
     }, []);
+
+    // what players' windows wouldn't carry out, by the control that sent it
+    const [rejections, setRejections] = useState<readonly Rejection[]>([]);
+    /** Where each of the latest actions sent came from, by its message's id */
+    const places = useRef(new Map<string, Place>());
+    const sendFrom = (message: GmMessage, place: Place | null) => {
+        if (place) setRejections((was) => clearPlace(was, place));
+        const id = send(message);
+        if (!place) return;
+        places.current.set(id, place);
+        const [oldest] = places.current.keys();
+        if (places.current.size > PLACES && oldest !== undefined) places.current.delete(oldest);
+    };
 
     // the players' windows, by id, with when each last reported in
     const [players, setPlayers] = useState(new Map<string, { state: PlayerState; at: number }>());
@@ -206,6 +232,14 @@ export function GmApp({ name, program }: Props) {
     const known = useRef(new Set<string>());
     const receive = useCallback(
         (message: { type: string }) => {
+            if (message.type === "action-rejected") {
+                const rejection = message as ActionRejected;
+                const place = places.current.get(rejection.of);
+                if (rejection.reply) setChats((was) => rejectInChat(was, rejection));
+                // (another panel's isn't this one's to show)
+                else if (place) setRejections((was) => addRejection(was, rejection, place));
+                return;
+            }
             if (isChatMessage(message)) {
                 setChats((was) => receiveChat(was, message));
                 return;
@@ -337,7 +371,17 @@ export function GmApp({ name, program }: Props) {
     });
     const nameOf = (id: string) =>
         names[id]?.trim() || `Player ${[...players.keys()].indexOf(id) + 1}`;
-    const action = (action: object) => send({ type: "action", action });
+    const action = (action: object) => sendFrom({ type: "action", action }, placeOf(action));
+    /** Why players' windows wouldn't do what a kind of control (or one, by name) said */
+    const rejectedOf = (kind: Place["kind"], of?: string) => (
+        <Rejected
+            rejections={rejections}
+            kind={kind}
+            name={of}
+            nameOf={nameOf}
+            dismiss={(id) => setRejections((was) => was.filter((other) => other.id !== id))}
+        />
+    );
 
     const speakers = useMemo(() => chatsOf(program), [program]);
     // (a window that's gone has left its chats)
@@ -381,7 +425,7 @@ export function GmApp({ name, program }: Props) {
     };
     // images and videos to show the players, as the program has them
     const handouts = useMemo(() => handoutsOf(program), [program]);
-    const showHandout = (view: unknown) => send({ type: "view", view });
+    const showHandout = (view: unknown) => sendFrom({ type: "view", view }, placeOf({ view }));
     const playSound = (sound: { sound?: string; builtin?: BuiltinSound; src?: string }) =>
         send({ type: "play", ...sound });
 
@@ -713,6 +757,15 @@ export function GmApp({ name, program }: Props) {
                                     <Badge size="xs" color="orange" circle>
                                         {unreadChats}
                                     </Badge>
+                                ) : rejections.some(({ place }) => TAB_OF[place.kind] === value) ? (
+                                    <Badge
+                                        size="xs"
+                                        color="red"
+                                        circle
+                                        title="Something wasn't done"
+                                    >
+                                        !
+                                    </Badge>
                                 ) : null
                             }
                         >
@@ -722,6 +775,7 @@ export function GmApp({ name, program }: Props) {
                 </Tabs.List>
                 <Box p="lg">
                     <Tabs.Panel value="screens">
+                        {rejectedOf("screen")}
                         <ScreenTree
                             screens={[...program.screens.values()]}
                             current={screensOn}
@@ -774,6 +828,7 @@ export function GmApp({ name, program }: Props) {
                                 open={latest?.dialog ?? null}
                                 go={(dialog) => action({ dialog })}
                                 close={() => send({ type: "close-dialog" })}
+                                rejected={rejectedOf("dialog")}
                             />
                             <StandBy
                                 cover={cover}
@@ -808,6 +863,7 @@ export function GmApp({ name, program }: Props) {
                                     showing={latest?.view ?? null}
                                     show={showHandout}
                                     close={() => send({ type: "close-view" })}
+                                    rejected={rejectedOf("view")}
                                 />
                                 <Soundboard program={program} play={playSound} />
                                 <Ambience
@@ -825,8 +881,14 @@ export function GmApp({ name, program }: Props) {
                                 program={program}
                                 state={latest}
                                 set={(set) => action({ set })}
+                                rejected={(name) => rejectedOf("variable", name)}
                             />
-                            <Timers program={program} state={latest} action={action} />
+                            <Timers
+                                program={program}
+                                state={latest}
+                                action={action}
+                                rejected={(name) => rejectedOf("timer", name)}
+                            />
                         </SimpleGrid>
                     </Tabs.Panel>
                     <Tabs.Panel value="effects">
@@ -1154,14 +1216,17 @@ function Dialogs({
     open,
     go,
     close,
+    rejected,
 }: {
     program: Program;
     open: string | null;
     go: (dialog: string) => void;
     close: () => void;
+    rejected: React.ReactNode;
 }) {
     return (
         <Panel title="Dialogs">
+            {rejected}
             {program.dialogs.size === 0 ? (
                 <Text size="sm" c="dimmed">
                     This program has none.
@@ -1194,10 +1259,13 @@ function Variables({
     program,
     state,
     set,
+    rejected,
 }: {
     program: Program;
     state: PlayerState | null;
     set: (set: Record<string, VariableValue>) => void;
+    /** Why a variable's last change wasn't made, if it wasn't */
+    rejected: (name: string) => React.ReactNode;
 }) {
     const names = [...program.variables.keys()];
     return (
@@ -1224,6 +1292,7 @@ function Variables({
                                             disabled={!state}
                                             set={(next) => set({ [name]: next })}
                                         />
+                                        {rejected(name)}
                                     </Table.Td>
                                 </Table.Tr>
                             );
@@ -1302,10 +1371,13 @@ function Timers({
     program,
     state,
     action,
+    rejected,
 }: {
     program: Program;
     state: PlayerState | null;
     action: (action: object) => void;
+    /** Why a timer wasn't started, stopped or reset, if it wasn't */
+    rejected: (name: string) => React.ReactNode;
 }) {
     const names = [...program.timers.keys()];
     if (names.length === 0) return null;
@@ -1354,6 +1426,7 @@ function Timers({
                                             </Button>
                                         ))}
                                     </Button.Group>
+                                    {rejected(name)}
                                 </Table.Td>
                             </Table.Tr>
                         );
@@ -1473,16 +1546,19 @@ function Handouts({
     showing,
     show,
     close,
+    rejected,
 }: {
     handouts: Handout[];
     /** What the players have open, by its file */
     showing: string | null;
     show: (view: unknown) => void;
     close: () => void;
+    rejected: React.ReactNode;
 }) {
     const [other, setOther] = useState("");
     return (
         <Panel title="Handouts">
+            {rejected}
             <Text size="sm" c="dimmed">
                 An image or video over the players' whole screen, until they close it (or you do).
             </Text>

@@ -337,4 +337,48 @@ test.describe("the GM's Chats tab", () => {
         await expect(player.screen).toContainText("NO CARRIER");
         await expect(gm.getByRole("button", { name: /sysop/ })).toContainText("Ended");
     });
+
+    test("shows which of a reply's actions weren't done, and why, by the reply", async ({
+        page,
+        player,
+        browser,
+    }) => {
+        const file = program();
+        const device = await browser.newContext();
+        const gm = await device.newPage();
+        await gm.route("**/data/e2e.json", (route) => route.fulfill({ json: file }));
+        // (the panel has no way to send actions with a reply: they're added on the way)
+        const actions = [{ set: { ghost: 1 } }, { set: { door: "OPEN" } }];
+        await gm.routeWebSocket(/remote\/socket/, (socket) => {
+            const server = socket.connectToServer();
+            socket.onMessage((text) => {
+                const message = text === "ping" ? null : JSON.parse(String(text));
+                if (message?.data?.type !== "chat-reply") return server.send(text);
+                server.send(JSON.stringify({ ...message, data: { ...message.data, actions } }));
+            });
+        });
+        await gm.goto("./?data=e2e&gm");
+        await gm.getByRole("button", { name: "Start a session" }).click();
+        await expect(gm.locator(".gm-pairing")).toContainText("Connected");
+        const code = (await gm.locator(".gm-pairing strong").innerText()).trim();
+
+        const warned: string[] = [];
+        page.on("console", (message) => {
+            if (message.text().includes("carried out")) warned.push(message.text());
+        });
+        await player.open(file, `&join=${code}`);
+        await gm.getByRole("tab", { name: "Chats" }).click();
+        await gm.getByRole("textbox", { name: "Reply" }).fill("I'll get the door.");
+        await gm.getByRole("button", { name: "Send" }).click();
+
+        await expect(player.screen).toContainText("DOOR: OPEN");
+        const reason = 'Unknown variable "ghost" (declare it in config.variables)';
+        await expect(gm.getByRole("log").locator("> div")).toHaveText([
+            `Mother Hen: I'll get the door.Not done: ${reason}`,
+        ]);
+        expect(warned).toEqual([
+            `Action 1 of a reply in sysop from the GM wasn't carried out: ${reason}`,
+        ]);
+        await device.close();
+    });
 });

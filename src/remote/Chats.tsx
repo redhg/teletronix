@@ -118,6 +118,16 @@ export function Chats({
     );
 }
 
+/** What a player's window wouldn't do, of a reply's actions, and why. */
+const NotDone = ({ rejected }: { rejected: GmChat["rejected"] }) =>
+    rejected.flatMap(({ id, reasons }) =>
+        [...new Set(reasons)].map((reason) => (
+            <Text key={`${id} ${reason}`} size="xs" c="red" role="alert">
+                Not done: {reason}
+            </Text>
+        )),
+    );
+
 /** One chat: what's been said, and answering as anyone. */
 function Answer({
     chat,
@@ -139,9 +149,10 @@ function Answer({
     const [text, setText] = useState("");
     const log = useRef<HTMLDivElement>(null);
     const lines = chat.lines.length;
+    const notes = chat.rejected.length;
     useLayoutEffect(() => {
-        if (lines > 0) log.current?.scrollTo({ top: log.current.scrollHeight });
-    }, [lines]);
+        if (lines + notes > 0) log.current?.scrollTo({ top: log.current.scrollHeight });
+    }, [lines, notes]);
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -168,8 +179,15 @@ function Answer({
                 {chat.lines.map((line) => (
                     <div key={line.id}>
                         <strong>{line.speaker ?? player}:</strong> {line.text}
+                        <NotDone rejected={chat.rejected.filter((r) => r.message === line.id)} />
                     </div>
                 ))}
+                {/* (of replies that aren't here: ones with no text, or another GM's) */}
+                <NotDone
+                    rejected={chat.rejected.filter(
+                        (r) => !chat.lines.some((line) => line.id === r.message),
+                    )}
+                />
             </Box>
             <form onSubmit={submit}>
                 <Stack gap="sm">

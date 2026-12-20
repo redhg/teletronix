@@ -1,5 +1,5 @@
 import type { ChatLine } from "../engine/index.ts";
-import type { ChatMessage } from "./protocol.ts";
+import type { ActionRejected, ChatMessage } from "./protocol.ts";
 
 // The players' chats, as the GM's panel keeps them: one for each player's window and chat.
 
@@ -13,6 +13,8 @@ export interface GmChat {
     status: "open" | "left" | "ended";
     /** Whether there's something in it the GM hasn't seen: it's started, or the player spoke */
     unread: boolean;
+    /** Replies with actions the player's window wouldn't carry out, and why */
+    rejected: { id: string; message: string; reasons: string[] }[];
 }
 
 export type GmChats = ReadonlyMap<string, GmChat>;
@@ -34,6 +36,7 @@ export function receiveChat(chats: GmChats, message: ChatMessage): GmChats {
             lines: [],
             status: "open",
             unread: true,
+            rejected: [],
             ...was,
             ...change,
         });
@@ -46,6 +49,8 @@ export function receiveChat(chats: GmChats, message: ChatMessage): GmChats {
             return set({
                 lines: message.lines,
                 status: "open",
+                // (a chat started afresh has none yet)
+                rejected: was?.status === "open" ? was.rejected : [],
                 unread: news || was.unread,
             });
         }
@@ -62,6 +67,28 @@ export function receiveChat(chats: GmChats, message: ChatMessage): GmChats {
         case "chat-close":
             return was?.status === "open" ? set({ status: "left", unread: false }) : chats;
     }
+}
+
+/** The chats, after a player's window wouldn't carry out some of a reply's actions. */
+export function rejectInChat(chats: GmChats, rejection: ActionRejected): GmChats {
+    const { id, player, reply, rejected } = rejection;
+    if (!reply) return chats;
+    return changeChat(chats, keyOf(player, reply.chat), (chat) =>
+        // (it can come twice: over the network, and in this browser)
+        chat.rejected.some((other) => other.id === id)
+            ? {}
+            : {
+                  rejected: [
+                      ...chat.rejected,
+                      {
+                          id,
+                          message: reply.message,
+                          reasons: rejected.flatMap((action) => action.reasons),
+                      },
+                  ],
+                  unread: true,
+              },
+    );
 }
 
 /** The chats, with one changed. */

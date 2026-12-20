@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { RelayCore } from "../../relay/core.ts";
-import type { ChatLine, Reach } from "../engine/index.ts";
+import { type ChatLine, parseProgram, type Reach } from "../engine/index.ts";
 import { latestLines, relayResponder, replyFrom } from "./chat-responder.ts";
-import { type GmChats, receiveChat } from "./gm-chats.ts";
-import type { ChatMessage } from "./protocol.ts";
+import { type GmChats, receiveChat, rejectInChat } from "./gm-chats.ts";
+import type { ActionRejected, ChatMessage } from "./protocol.ts";
+import { addRejection, clearPlace, placeOf } from "./rejections.ts";
 
 function setup(reach: Reach = "here") {
     const sent: ChatMessage[] = [];
@@ -89,13 +90,44 @@ describe("a chat's messages to whoever answers", () => {
     });
 });
 
+const parsed = parseProgram({
+    config: { name: "T", variables: { credits: 0, alarm: false } },
+    screens: { home: { content: ["HOME"] } },
+});
+if (!parsed.ok) throw new Error(JSON.stringify(parsed.errors));
+const { program } = parsed;
+
 describe("a reply's pieces", () => {
     const piece = { message: "m", seq: 0, speaker: "HEN", text: "hi", done: true };
 
-    it("are read, with the actions that are valid", () => {
-        expect(replyFrom(piece)).toEqual({ ...piece, actions: [] });
-        const actions = [{ set: { a: 1 } }, { nonsense: true }, { screen: "x" }];
-        expect(replyFrom({ ...piece, actions })?.actions).toHaveLength(2);
+    it("are read, with the actions the program can do, in order, and why not the others", () => {
+        expect(replyFrom(program, piece)).toEqual({
+            piece: { ...piece, actions: [] },
+            rejected: [],
+        });
+        const actions = [
+            { set: { credits: 1 } },
+            { set: { nobody: 1 } },
+            { set: { alarm: { add: 1 } } },
+            { screen: "home" },
+            { nonsense: true },
+        ];
+        const read = replyFrom(program, { ...piece, actions });
+        expect(read?.piece.actions).toEqual([
+            [{ set: [{ variable: "credits", value: 1 }] }],
+            [{ screen: "home" }],
+        ]);
+        expect(read?.rejected).toEqual([
+            {
+                index: 1,
+                reasons: ['Unknown variable "nobody" (declare it in config.variables)'],
+            },
+            {
+                index: 2,
+                reasons: ['"alarm" is true or false; only numbers can be added to'],
+            },
+            { index: 4, reasons: expect.arrayContaining([expect.stringContaining("nonsense")]) },
+        ]);
     });
 
     it("aren't taken malformed", () => {
@@ -108,7 +140,7 @@ describe("a reply's pieces", () => {
             { done: undefined },
             { speaker: null },
         ]) {
-            expect(replyFrom({ ...piece, ...wrong })).toBeNull();
+            expect(replyFrom(program, { ...piece, ...wrong })).toBeNull();
         }
     });
 });
@@ -179,5 +211,49 @@ describe("the GM's side of the chats", () => {
             lines: [],
             unread: true,
         });
+    });
+
+    it("notes a reply's rejected actions by the reply, once, until the chat starts afresh", () => {
+        const rejection: ActionRejected = {
+            type: "action-rejected",
+            id: "r1",
+            player: "p1",
+            of: "sent",
+            reply: { chat: "sysop", message: "m1", seq: 0 },
+            rejected: [{ index: 1, reasons: ["NO"] }],
+        };
+        const opened = receiveChat(new Map(), open());
+        const noted = rejectInChat(rejectInChat(opened, rejection), rejection);
+        expect(noted.get("p1/sysop")?.rejected).toEqual([
+            { id: "r1", message: "m1", reasons: ["NO"] },
+        ]);
+        // (a catch-up keeps it)
+        expect(receiveChat(noted, open()).get("p1/sysop")?.rejected).toHaveLength(1);
+        const left = receiveChat(noted, { ...base, type: "chat-close", id: "c" });
+        expect(receiveChat(left, open()).get("p1/sysop")?.rejected).toEqual([]);
+    });
+});
+
+describe("the panel's rejected actions", () => {
+    it("are kept by the control they came from, until it's used again", () => {
+        expect(placeOf({ set: { credits: 1 } })).toEqual({ kind: "variable", name: "credits" });
+        expect(placeOf({ stopTimer: "clock" })).toEqual({ kind: "timer", name: "clock" });
+        expect(placeOf({ dialog: "help" })).toEqual({ kind: "dialog", name: "help" });
+        expect(placeOf({ screen: "home" })).toEqual({ kind: "screen", name: "home" });
+        expect(placeOf({ back: true })).toBeNull();
+
+        const credits = { kind: "variable", name: "credits" } as const;
+        const rejection: ActionRejected = {
+            type: "action-rejected",
+            id: "r1",
+            player: "p1",
+            of: "sent",
+            rejected: [{ index: 0, reasons: ["NO"] }],
+        };
+        const once = addRejection([], rejection, credits);
+        expect(once).toEqual([{ id: "r1", player: "p1", place: credits, reasons: ["NO"] }]);
+        expect(addRejection(once, rejection, credits)).toBe(once);
+        expect(clearPlace(once, { kind: "variable", name: "alarm" })).toBe(once);
+        expect(clearPlace(once, credits)).toEqual([]);
     });
 });

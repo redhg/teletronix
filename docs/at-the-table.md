@@ -80,6 +80,10 @@ sound, effects, a pause: a private screen for the engineer, say), and the panel 
 window's screen and state. **Everyone** goes back to all of them. Windows that are apart show
 as "Players on various screens".
 
+If a players' window can't do something the panel says, e.g. because it has an older version of the
+program without that variable, the panel says why, in red, by the control that sent it (or the
+chat's reply), and marks its tab.
+
 **Cmd/Ctrl+K** (or **Commands…**) opens a command palette, to do any of it by typing a few
 letters: go to a screen (by its title or id), open a dialog, turn a true/false variable over or
 change another (it opens its field), start, stop or reset a timer, turn an effect on or off,

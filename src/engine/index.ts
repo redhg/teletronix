@@ -71,6 +71,7 @@ export {
 export type { Element, ElementOf, ElementType } from "./schema/elements.ts";
 export { forEachElement } from "./schema/elements.ts";
 export {
+    actionProblems,
     ambienceOf,
     barsOf,
     breadcrumb,
@@ -82,6 +83,7 @@ export {
     type ParseError,
     type ParseResult,
     type Program,
+    parseAction,
     parseProgram,
     pointerOf,
     type Screen,

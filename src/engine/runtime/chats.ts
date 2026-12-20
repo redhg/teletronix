@@ -226,9 +226,9 @@ export class Chat {
         this.advance(this.host.now());
     }
 
-    /** A piece of a reply arrives. */
-    receive(piece: ChatReply): void {
-        if (this.finishing || this.over.has(piece.message)) return;
+    /** A piece of a reply arrives. Returns whether it was wanted (not a repeat, or too late). */
+    receive(piece: ChatReply): boolean {
+        if (this.finishing || this.over.has(piece.message)) return false;
         const now = this.host.now();
         let message = this.arriving().find(({ id }) => id === piece.message);
         if (!message) {
@@ -245,7 +245,9 @@ export class Chat {
             this.waiting.push(message);
             this.last = piece.message;
         }
-        if (message.done || piece.seq < message.next || message.early.has(piece.seq)) return;
+        if (message.done || piece.seq < message.next || message.early.has(piece.seq)) {
+            return false;
+        }
         message.heard = now;
         message.early.set(piece.seq, piece);
         for (;;) {
@@ -263,6 +265,7 @@ export class Chat {
             }
         }
         this.advance(now);
+        return true;
     }
 
     /** The responder ends it, once what's been said has been revealed. */
@@ -477,10 +480,11 @@ export class Chats {
         this.host.wake();
     }
 
-    /** From the responder: a piece of a reply. */
-    receive(name: string, piece: ChatReply): void {
-        this.chats.get(name)?.receive(piece);
+    /** From the responder: a piece of a reply. Returns whether it was wanted (see Chat). */
+    receive(name: string, piece: ChatReply): boolean {
+        const wanted = this.chats.get(name)?.receive(piece) ?? false;
         this.host.wake();
+        return wanted;
     }
 
     /** From the responder: it ends the chat. */

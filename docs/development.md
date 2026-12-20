@@ -49,6 +49,7 @@ messages are in `src/remote/protocol.ts`; the relay passes them on without readi
 | `chat-close` | Player | The player left |
 | `chat-reply` | Responder | A reply, or a piece of one: `message`, `seq`, `speaker`, `text`, `done`, `actions` |
 | `chat-end` | Responder | The chat's over |
+| `action-rejected` | Player | Some of a message's actions weren't carried out, and why |
 
 **Sending a reply in pieces.** Pieces share a `message` id, and `seq` counts from 0. The player's
 side puts them in order and drops repeats. `actions` are as written in a program; they happen in
@@ -57,6 +58,20 @@ order, once the text up to the end of their piece has been revealed. A reply is 
 has gone. Pieces after a gap are then dropped, and **their actions never happen**, so put a `set`
 that matters on an early piece, or in a reply of its own (with no text, if need be). Reloading the
 player's page also closes a reply, with any of its actions that were still to come.
+
+**Rejected actions.** Every action sent to a player's window, in a reply or on its own (`action`),
+is held to the rules the program's own are when it loads, by the same checks (`parseAction` in
+`src/engine/schema/program.ts`): a `set` needs a variable declared in `config.variables`, and a
+value of its type; `add` and `random` need a number; and screens, dialogs, timers and sounds must be
+there. An action that breaks one doesn't run at all, even if only one of its names or cases is
+wrong. The message's other actions still run, in order. The player's side logs each rejection in
+its console, and answers with one `action-rejected`:
+- `of` is the id of the message the actions were in; for a reply, `reply` has the `chat`, `message`
+  and `seq` too.
+- `rejected` lists each action's `index` in `actions` (from 0), with the `reasons`.
+
+It's sent as the piece arrives, not when its actions would have happened, and only once. The GM's
+panel shows the reasons by the reply, or by the control the action came from.
 
 **Carrying on after a drop.** `chat-open` is sent again when either side's connection is back.
 `incomplete` has each reply still arriving, and the first `seq` it's missing: send it again from

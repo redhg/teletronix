@@ -137,6 +137,39 @@ test.describe("a GM's panel", () => {
         await expect(player.screen).toContainText("CREDITS: 250");
     });
 
+    test("says by a variable when the players' program won't have its change", async ({
+        page,
+        player,
+    }) => {
+        // the players have another version, without one of the variables
+        const warned: string[] = [];
+        page.on("console", (message) => {
+            if (message.text().includes("carried out")) warned.push(message.text());
+        });
+        await player.open({
+            ...program,
+            config: { ...program.config, variables: { credits: 0 } },
+        });
+        const gm = await openGm(page);
+        await tab(gm, "Variables");
+        await gm.getByRole("switch", { name: "alarm" }).click();
+        const row = gm.getByRole("row", { name: /^alarm/ });
+        const reason = 'Unknown variable "alarm" (declare it in config.variables)';
+        await expect(row.getByRole("alert")).toHaveText(`Not done by Player 1: ${reason}`);
+        await expect
+            .poll(() => warned)
+            .toEqual([`An action from the GM wasn't carried out: ${reason}`]);
+        await expect(gm.getByRole("tab", { name: "Variables" })).toContainText("!");
+        // the others still work
+        const credits = gm.getByRole("textbox", { name: "credits" });
+        await credits.fill("250");
+        await credits.press("Enter");
+        await expect(player.screen).toContainText("CREDITS: 250");
+        await expect(gm.getByRole("alert")).toHaveCount(1);
+        await row.getByRole("button", { name: "Dismiss" }).click();
+        await expect(gm.getByRole("alert")).toHaveCount(0);
+    });
+
     test("opens and closes dialogs, and transmits messages", async ({ page, player }) => {
         await player.open(program);
         const gm = await openGm(page);

@@ -1,12 +1,14 @@
 import {
-    ActionSchema,
+    type Action,
     type ChatLine,
     type ChatReply,
     type ChatResponder,
+    type Program,
+    parseAction,
     type Reach,
 } from "../engine/index.ts";
 import { randomId } from "./codes.ts";
-import type { ChatMessage } from "./protocol.ts";
+import type { ChatMessage, RejectedAction } from "./protocol.ts";
 
 // The players' side of a chat with whoever's at the other end of the session (or of this
 // browser's channel): a GM's panel, or anything that answers as one. The engine's chats
@@ -100,24 +102,36 @@ export function latestLines(lines: ChatLine[], max = MAX_LINES): ChatLine[] {
     return lines.slice(from);
 }
 
+/** Actions as sent, by the program's own rules: those to run, in order, and those not. */
+export function readActions(
+    program: Program,
+    sent: unknown,
+): { actions: Action[]; rejected: RejectedAction[] } {
+    const actions: Action[] = [];
+    const rejected: RejectedAction[] = [];
+    (Array.isArray(sent) ? sent : []).forEach((input, index) => {
+        const read = parseAction(program, input);
+        if (read.ok) actions.push(read.action);
+        else rejected.push({ index, reasons: read.reasons });
+    });
+    return { actions, rejected };
+}
+
 /**
- * A piece of a reply, from a "chat-reply" as received: null if it isn't one. Actions that
- * aren't valid are left out, as a GM's are.
+ * A piece of a reply, from a "chat-reply" as received, with the actions the program can't do
+ * left out (and told apart): null if it isn't one.
  */
-export function replyFrom(message: unknown): ChatReply | null {
+export function replyFrom(
+    program: Program,
+    message: unknown,
+): { piece: ChatReply; rejected: RejectedAction[] } | null {
     const { message: id, seq, speaker, text, done, actions } = message as Record<string, unknown>;
     if (typeof id !== "string" || id === "" || typeof speaker !== "string") return null;
     if (typeof text !== "string" || typeof done !== "boolean") return null;
     if (typeof seq !== "number" || !Number.isInteger(seq) || seq < 0) return null;
+    const read = readActions(program, actions);
     return {
-        message: id,
-        seq,
-        speaker,
-        text,
-        done,
-        actions: (Array.isArray(actions) ? actions : []).flatMap((action) => {
-            const parsed = ActionSchema.safeParse(action);
-            return parsed.success ? [parsed.data] : [];
-        }),
+        piece: { message: id, seq, speaker, text, done, actions: read.actions },
+        rejected: read.rejected,
     };
 }

@@ -131,7 +131,31 @@ export type PlayerMessage =
     | { type: "package-wanted" | "package-accepted"; player: string; package: string }
     /** A window joining by a code alone asks which program the panel's playing. */
     | { type: "program-wanted"; player: string }
-    | ChatMessage;
+    | ChatMessage
+    | ActionRejected;
+
+/**
+ * A player's window didn't carry out some of the actions a message had, because they break
+ * the program's own rules (see parseAction): a variable it hasn't declared, say, or a value of
+ * the wrong type. The message's other actions aren't affected. It's sent once, as the message
+ * arrives, rather than when the action would have happened.
+ */
+export interface ActionRejected {
+    type: "action-rejected";
+    id: string;
+    player: string;
+    /** The message the actions were in, by its id */
+    of: string;
+    /** For a chat's reply: which chat, reply and piece */
+    reply?: { chat: string; message: string; seq: number };
+    /** Each action rejected, by its place in the message's `actions` (0 for its only one) */
+    rejected: RejectedAction[];
+}
+
+export interface RejectedAction {
+    index: number;
+    reasons: string[];
+}
 
 /**
  * From a player's chat (see the chat element) to whoever answers it: a GM's panel, or

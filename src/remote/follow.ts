@@ -1,5 +1,5 @@
 import {
-    ActionSchema,
+    actionProblems,
     type Cue,
     type EffectsSetting,
     type Reach,
@@ -7,10 +7,17 @@ import {
     ViewSchema,
 } from "../engine/index.ts";
 import { withFiles } from "../package/format.ts";
-import { relayResponder, replyFrom } from "./chat-responder.ts";
+import { readActions, relayResponder, replyFrom } from "./chat-responder.ts";
 import { cleanJoinCode } from "./codes.ts";
 import { channelLink, type Link, type LinkStatus, randomId, sessionLink } from "./link.ts";
-import type { BuiltinSound, GmEnvelope, PlayerMessage, PlayerState } from "./protocol.ts";
+import type {
+    ActionRejected,
+    BuiltinSound,
+    GmEnvelope,
+    PlayerMessage,
+    PlayerState,
+    RejectedAction,
+} from "./protocol.ts";
 import type { Refusal } from "./relay-protocol.ts";
 
 /** How often a players' window reports in, and a panel pings, so each knows the other's there. */
@@ -222,6 +229,24 @@ export function followRemote(
         });
     };
 
+    /** Says which of a message's actions weren't carried out: to its sender, and here. */
+    const reject = (of: string, rejected: RejectedAction[], reply?: ActionRejected["reply"]) => {
+        if (rejected.length === 0) return;
+        for (const { index, reasons } of rejected) {
+            const which = reply ? `Action ${index + 1} of a reply in ${reply.chat}` : "An action";
+            console.warn(`${which} from the GM wasn't carried out: ${reasons.join("; ")}`);
+        }
+        const message: ActionRejected = {
+            type: "action-rejected",
+            id: randomId(),
+            player,
+            of,
+            ...(reply ? { reply } : {}),
+            rejected,
+        };
+        for (const link of links) link.send(message);
+    };
+
     const handle = (received: { type: string }) => {
         const message = received as GmEnvelope;
         if (typeof message.id !== "string") return;
@@ -241,15 +266,10 @@ export function followRemote(
             case "ping":
                 break;
             case "action": {
-                const action = ActionSchema.safeParse(message.action);
                 // (a program the panel loaded differently could name something missing)
-                if (action.success) {
-                    try {
-                        terminal.dispatch(action.data);
-                    } catch {
-                        // nothing happens
-                    }
-                }
+                const { actions, rejected } = readActions(terminal.program, [message.action]);
+                for (const action of actions) terminal.dispatch(action);
+                reject(message.id, rejected);
                 break;
             }
             case "effects":
@@ -258,7 +278,12 @@ export function followRemote(
                 break;
             case "view": {
                 const view = ViewSchema.safeParse(here(message.view));
-                if (view.success) terminal.openView(view.data);
+                if (!view.success) break;
+                // (what happens as a video ends is an action like any other)
+                const { onEnd } = view.data;
+                const reasons = onEnd ? actionProblems(terminal.program, onEnd) : [];
+                if (reasons.length === 0) terminal.openView(view.data);
+                else reject(message.id, [{ index: 0, reasons }]);
                 break;
             }
             case "close-view":
@@ -308,8 +333,12 @@ export function followRemote(
                 terminal.answerDialog(false);
                 break;
             case "chat-reply": {
-                const reply = replyFrom({ ...message, actions: here(message.actions) });
-                if (reply) terminal.chats.receive(message.chat, reply);
+                const { chat, message: reply, seq } = message;
+                const actions = here(message.actions);
+                const read = replyFrom(terminal.program, { ...message, actions });
+                if (read && terminal.chats.receive(chat, read.piece)) {
+                    reject(message.id, read.rejected, { chat, message: reply, seq });
+                }
                 break;
             }
             case "chat-end":
