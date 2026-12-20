@@ -18,10 +18,24 @@ async function openDemo(page: Page, platform: "mac" | "pc" = "pc"): Promise<void
     await pretendPlatform(page, platform);
     await page.goto("./?tui");
     await expect(page.locator(".cells > div")).toHaveCount(25);
-    await expect(page.getByRole("group", { name: "Ship's log" })).toBeFocused();
+    await expectFocusIn(page, "Ship's log");
 }
 
 const rows = (page: Page) => page.locator(".cells > div");
+
+/** The focus is on a window (or a dialog), or on something in it. */
+async function expectFocusIn(page: Page, name: string): Promise<void> {
+    await expect
+        .poll(() =>
+            page.evaluate((title) => {
+                const window = [...document.querySelectorAll("[role=group], [role=dialog]")].find(
+                    (element) => element.getAttribute("aria-label") === title,
+                );
+                return window?.contains(document.activeElement) ?? false;
+            }, name),
+        )
+        .toBe(true);
+}
 
 /** What's drawn: each cell's character, and its classes (its colors). */
 async function readCells(page: Page): Promise<{ char: string; classes: string }[][]> {
@@ -62,6 +76,8 @@ async function expectCellsAgree(page: Page): Promise<void> {
                 checked: element.getAttribute("aria-checked"),
                 disabled: element.getAttribute("aria-disabled") === "true",
                 controls: element.getAttribute("aria-controls"),
+                selected: element.getAttribute("aria-selected"),
+                inDialog: !!element.parentElement?.closest("[role=dialog]"),
             };
         }),
     );
@@ -69,14 +85,16 @@ async function expectCellsAgree(page: Page): Promise<void> {
     const inMenus = await page.evaluate(
         () => !!document.activeElement?.closest("[role=menubar], [role=menu]"),
     );
-    const windows = elements.filter((e) => e.role === "group" && e.name !== "Status line");
+    const isWindow = (e: { role: string; name: string }) =>
+        e.role === "dialog" || (e.role === "group" && e.name !== "Status line");
+    const windows = elements.filter(isWindow);
     const front = windows.at(-1);
     const at = (x: number, y: number) => cells[y]?.[x] ?? { char: "", classes: "" };
     const seen: string[] = [];
     const said: string[] = [];
     for (const element of elements) {
         const { x, y, width } = element.cells;
-        if (element.role === "group" && element.name !== "Status line") {
+        if (isWindow(element)) {
             // a window: active (a double frame), or not; and active is where the focus is
             const active = inMenus ? element === front : element.holdsFocus;
             said.push(`${element.name}: ${active ? "active" : "inactive"}`);
@@ -113,6 +131,24 @@ async function expectCellsAgree(page: Page): Promise<void> {
                 );
                 seen.push(`${element.name}: ${at(x, y).char === "√" ? "chosen" : "not chosen"}`);
             }
+        }
+        if (element.role === "option") {
+            // a list's item: selected, picked out
+            said.push(`${element.name}: ${element.selected === "true" ? "selected" : "not"}`);
+            seen.push(
+                `${element.name}: ${/\bon-blue\b/.test(at(x + 1, y).classes) ? "selected" : "not"}`,
+            );
+        }
+        if (
+            element.role === "button" &&
+            element.inDialog &&
+            !/^(Close|Scroll)/.test(element.name)
+        ) {
+            // a dialog's button: picked out with the focus
+            said.push(`${element.name}: ${element.focused ? "picked" : "not picked"}`);
+            seen.push(
+                `${element.name}: ${/\bon-blue\b/.test(at(x, y).classes) ? "picked" : "not picked"}`,
+            );
         }
     }
     expect(seen).toEqual(said);
@@ -188,9 +224,9 @@ test.describe("the text-mode toolkit", () => {
         expect(button?.y).toBeCloseTo(line?.y ?? -1, 0);
         expect(button?.height).toBeCloseTo(line?.height ?? -1, 0);
         await next.click();
-        await expect(page.getByRole("group", { name: "Notes" })).toBeFocused();
+        await expectFocusIn(page, "Notes");
         await page.keyboard.press("F6");
-        await expect(page.getByRole("group", { name: "Ship's log" })).toBeFocused();
+        await expectFocusIn(page, "Ship's log");
         await expectCellsAgree(page);
     });
 
@@ -201,10 +237,10 @@ test.describe("the text-mode toolkit", () => {
             await openDemo(page);
             await expectCellsAgree(page);
             await page.keyboard.press("F6");
-            await expect(page.getByRole("group", { name: "Notes" })).toBeFocused();
+            await expectFocusIn(page, "Notes");
             await expectCellsAgree(page);
             await page.keyboard.press("Shift+F6");
-            await expect(page.getByRole("group", { name: "Ship's log" })).toBeFocused();
+            await expectFocusIn(page, "Ship's log");
             await expectCellsAgree(page);
         });
 
@@ -219,14 +255,14 @@ test.describe("the text-mode toolkit", () => {
             await page.mouse.down();
             await page.mouse.move(to.x, to.y, { steps: 4 });
             await page.mouse.up();
-            await expect(notes).toBeFocused();
+            await expectFocusIn(page, "Notes");
             await expect(notes).toHaveAttribute("data-tui-cells", "13,8,44,13");
             await expect(rows(page).nth(8)).toContainText("╔═[■]");
             await expectCellsAgree(page);
             // a click on the window behind brings it to the front
             const behind = await cellCentre(page, 70, 20);
             await page.mouse.click(behind.x, behind.y);
-            await expect(page.getByRole("group", { name: "Ship's log" })).toBeFocused();
+            await expectFocusIn(page, "Ship's log");
             await expectCellsAgree(page);
             // (dragging selects no text)
             expect(await page.evaluate(() => String(getSelection()))).toBe("");
@@ -236,7 +272,7 @@ test.describe("the text-mode toolkit", () => {
             await openDemo(page);
             await page.getByRole("button", { name: "Close", exact: true }).first().click();
             await expect(page.getByRole("group", { name: "Ship's log" })).toHaveCount(0);
-            await expect(page.getByRole("group", { name: "Notes" })).toBeFocused();
+            await expectFocusIn(page, "Notes");
             await expectCellsAgree(page);
             await page.keyboard.press("Alt+F3");
             await expect(page.getByRole("group", { name: "Notes" })).toHaveCount(0);
@@ -281,7 +317,7 @@ test.describe("the text-mode toolkit", () => {
             await expect(page.getByRole("menu")).toHaveCount(0);
             // the authentic theme's desktop: blue on gray
             await expect(rows(page).nth(1).locator("span").first()).toHaveClass(/\bblue on-gray\b/);
-            await expect(page.getByRole("group", { name: "Ship's log" })).toBeFocused();
+            await expectFocusIn(page, "Ship's log");
             await page.keyboard.press("Alt+KeyO");
             await expect(
                 page.getByRole("menuitemradio", { name: "Authentic colors (lower contrast)" }),
@@ -296,7 +332,7 @@ test.describe("the text-mode toolkit", () => {
             await expect(page.getByRole("menu")).toHaveCount(0);
             await expectCellsAgree(page);
             await page.keyboard.press("Escape");
-            await expect(page.getByRole("group", { name: "Ship's log" })).toBeFocused();
+            await expectFocusIn(page, "Ship's log");
             await expectCellsAgree(page);
         });
 
@@ -309,7 +345,7 @@ test.describe("the text-mode toolkit", () => {
             await page.keyboard.press("ArrowDown");
             await expect(page.getByRole("menuitem", { name: "Next" })).toBeFocused();
             await page.keyboard.press("Enter");
-            await expect(page.getByRole("group", { name: "Notes" })).toBeFocused();
+            await expectFocusIn(page, "Notes");
         });
 
         test("are clicked: a name opens its menu, an item's chosen, elsewhere shuts it", async ({
@@ -324,7 +360,7 @@ test.describe("the text-mode toolkit", () => {
             await expect(page.getByRole("menu")).toHaveCount(0);
             await page.getByRole("menuitem", { name: "File" }).click();
             await page.getByRole("menuitem", { name: "New window" }).click();
-            await expect(page.getByRole("group", { name: "Window 3" })).toBeFocused();
+            await expectFocusIn(page, "Window 3");
             await expectCellsAgree(page);
         });
     });
@@ -340,7 +376,7 @@ test.describe("the text-mode toolkit", () => {
         );
         await page.keyboard.press("Alt+KeyF");
         await expect(page.getByRole("menu", { name: "File" })).toBeVisible();
-        await expect(rows(page).nth(4)).toContainText("Exit    Opt+X");
+        await expect(rows(page).nth(5)).toContainText("Exit    Opt+X");
         await page.keyboard.press("Escape");
         await page.keyboard.press("Escape");
         await page.keyboard.press("Alt+KeyX");
@@ -388,9 +424,168 @@ test.describe("the text-mode toolkit", () => {
         await expect(access).toHaveAttribute("data-tui-columns", "80");
         await expect(rows(page)).toHaveCount(25);
         await expect(log).toHaveAttribute("data-tui-cells", "36,9,44,13");
-        await expect(log).toBeFocused();
+        await expectFocusIn(page, "Ship's log");
         await expectCellsAgree(page);
         await expectTargetsBigEnough(page);
+    });
+
+    test.describe("dialogs", () => {
+        /** Opens the demo's dialog: F2, or File, Set course… */
+        async function openDialog(page: Page) {
+            await openDemo(page);
+            await page.keyboard.press("F2");
+            const dialog = page.getByRole("dialog", { name: "Set course" });
+            await expect(dialog).toBeVisible();
+            return dialog;
+        }
+
+        test("open in front, modal, the focus on the first control, and keep it", async ({
+            page,
+        }) => {
+            const dialog = await openDialog(page);
+            await expect(dialog).toHaveAttribute("aria-modal", "true");
+            await expect(page.getByRole("textbox", { name: "Ship's name" })).toBeFocused();
+            // everything else is inert: not there to be used, or read
+            await expect(page.locator("[role=menubar]")).toHaveAttribute("inert", "");
+            await expect(page.locator("[aria-label='Ship\\'s log']")).toHaveAttribute("inert", "");
+            await expect(page.getByRole("group", { name: "Status line" })).toHaveAttribute(
+                "inert",
+                "",
+            );
+            await expectCellsAgree(page);
+            // Tab goes round its controls, and never leaves it
+            const visited: string[] = [];
+            for (let i = 0; i < 6; i++) {
+                await page.keyboard.press("Tab");
+                visited.push(
+                    await page.evaluate(() => {
+                        const element = document.activeElement;
+                        const inside = !!element?.closest("[role=dialog]");
+                        return `${inside ? "" : "OUTSIDE "}${element?.getAttribute("role") ?? element?.tagName}`;
+                    }),
+                );
+            }
+            expect(visited).toEqual(["option", "document", "BUTTON", "BUTTON", "INPUT", "option"]);
+            await expectCellsAgree(page);
+            // F10, F6, Alt+X: none of them, while it's open
+            await page.keyboard.press("F10");
+            await page.keyboard.press("F6");
+            await expect(dialog).toBeVisible();
+            await expectFocusIn(page, "Set course");
+            // Esc: it's gone, and the focus is back where it was
+            await page.keyboard.press("Escape");
+            await expect(dialog).toHaveCount(0);
+            await expect(page.getByRole("document", { name: undefined }).last()).toBeFocused();
+            await expectFocusIn(page, "Ship's log");
+            await expect(page.locator("[inert]")).toHaveCount(0);
+        });
+
+        test("take typing, a choice from a list, and the default button's Enter", async ({
+            page,
+        }) => {
+            await openDialog(page);
+            const name = page.getByRole("textbox", { name: "Ship's name" });
+            await page.keyboard.press("End");
+            for (let i = 0; i < 7; i++) await page.keyboard.press("Backspace");
+            await page.keyboard.type("Swift");
+            await expect(name).toHaveValue("Swift");
+            await expect(rows(page).nth(5)).toContainText("Swift");
+            await page.keyboard.press("Tab");
+            const list = page.getByRole("listbox", { name: "Destination" });
+            await expect(list.getByRole("option", { name: "Alpha Centauri" })).toBeFocused();
+            await page.keyboard.press("ArrowDown");
+            await page.keyboard.press("ArrowDown");
+            await expect(list.getByRole("option", { name: "Wolf 359" })).toBeFocused();
+            await expect(list.getByRole("option", { name: "Wolf 359" })).toHaveAttribute(
+                "aria-selected",
+                "true",
+            );
+            await page.keyboard.press("s");
+            await expect(list.getByRole("option", { name: "Sirius" })).toBeFocused();
+            await expectCellsAgree(page);
+            await page.keyboard.press("Tab");
+            await expect(page.getByRole("document", { name: "Briefing" })).toBeFocused();
+            const bar = page.getByRole("scrollbar").last();
+            await expect(bar).toHaveAttribute("aria-valuenow", "0");
+            await page.keyboard.press("PageDown");
+            await expect(bar).not.toHaveAttribute("aria-valuenow", "0");
+            await page.keyboard.press("Enter");
+            await expect(page.getByRole("dialog")).toHaveCount(0);
+            await expect(page.getByRole("document").last()).toContainText(
+                "Course set for Sirius, by order of the Swift.",
+            );
+        });
+
+        test("scroll a line with a click on an arrow, or beside it, in its hit area", async ({
+            page,
+        }) => {
+            const dialog = await openDialog(page);
+            const list = page.getByRole("listbox", { name: "Destination" });
+            const top = await list.getAttribute("data-tui-cells").then((v) => v?.split(",")[1]);
+            /** The first item showing: the one on the list's top row */
+            const first = () => list.locator(`[data-tui-cells*=",${top},"]`).first().textContent();
+            expect(await first()).toBe("Alpha Centauri");
+            // (the list's: the dialog's first; Ship's log's, behind it, is inert)
+            const down = dialog.getByRole("button", { name: "Scroll down" }).first();
+            const area = await down.boundingBox();
+            const cell = (await page.locator(".cells-frame").boundingBox())?.width ?? 0;
+            // a cell's narrower than 24 pixels: its hit area's grown to 24, into the gap
+            expect(cell / 80).toBeLessThan(24);
+            expect(area?.width).toBeGreaterThanOrEqual(24);
+            await down.click();
+            await expect.poll(first).toBe("Barnard's Star");
+            // beside the arrow's cells, but in its hit area: the same
+            const [column, row] = ((await down.getAttribute("data-tui-cells")) ?? "")
+                .split(",")
+                .map(Number);
+            const beside = await cellCentre(page, (column ?? 0) - 1, row ?? 0);
+            const x = (area?.x ?? 0) + 1;
+            expect(x).toBeLessThan(beside.x + cell / 80 / 2);
+            expect(
+                await page.evaluate(
+                    ([px, py]) =>
+                        document.elementFromPoint(px ?? 0, py ?? 0)?.getAttribute("aria-label") ??
+                        document.elementFromPoint(px ?? 0, py ?? 0)?.textContent,
+                    [x, beside.y],
+                ),
+            ).toBe("Scroll down");
+            await page.mouse.click(x, beside.y);
+            await expect.poll(first).toBe("Wolf 359");
+            // the selection didn't move, nor the focus: the list has it now (it was clicked)
+            await expect(list.getByRole("option", { name: "Alpha Centauri" })).toHaveAttribute(
+                "aria-selected",
+                "true",
+            );
+        });
+
+        test("take the mouse: an item's clicked, the wheel scrolls, a button's pressed", async ({
+            page,
+        }) => {
+            await openDialog(page);
+            await page.getByRole("option", { name: "Ross 154" }).click();
+            await expect(page.getByRole("option", { name: "Ross 154" })).toBeFocused();
+            await expectCellsAgree(page);
+            const briefing = page.getByRole("document", { name: "Briefing" });
+            const bar = page.getByRole("scrollbar").last();
+            const box = await briefing.boundingBox();
+            await page.mouse.move((box?.x ?? 0) + 20, (box?.y ?? 0) + 20);
+            await page.mouse.wheel(0, 200);
+            await expect(bar).not.toHaveAttribute("aria-valuenow", "0");
+            // a press elsewhere (on the desktop behind) does nothing
+            await page.mouse.click(5, 300);
+            await expect(page.getByRole("dialog")).toBeVisible();
+            await page.getByRole("button", { name: "OK" }).click();
+            await expect(page.getByRole("dialog")).toHaveCount(0);
+            await expect(page.getByRole("document").last()).toContainText(
+                "Course set for Ross 154",
+            );
+        });
+
+        test("meet WCAG 2.2 AA, as axe checks them, with targets big enough", async ({ page }) => {
+            await openDialog(page);
+            await expectAccessible(page);
+            await expectTargetsBigEnough(page);
+        });
     });
 
     test("keeps its cells big enough when the window is small (or zoomed), and scrolls to the focus", async ({
@@ -413,7 +608,7 @@ test.describe("the text-mode toolkit", () => {
         await page.keyboard.press("F6");
         await expect(page.getByRole("group", { name: "Notes" })).toBeInViewport({ ratio: 0.2 });
         await page.getByRole("button", { name: "Next" }).click();
-        await expect(page.getByRole("group", { name: "Ship's log" })).toBeFocused();
+        await expectFocusIn(page, "Ship's log");
         await expectTargetsBigEnough(page);
     });
 });

@@ -29,6 +29,35 @@ export const THEME_ROLES = [
     "windowFrameActive",
     "windowIcon",
     "windowInterior",
+    // dialogs: their frames, close box, inside (and its text, labels), and labels' hotkeys
+    "dialogFrame",
+    "dialogFrameActive",
+    "dialogIcon",
+    "dialogInterior",
+    "dialogHotkey",
+    // buttons: as they are, the default (Enter presses it), with the focus, disabled; the
+    // shadow under them
+    "button",
+    "buttonHotkey",
+    "buttonDefault",
+    "buttonDefaultHotkey",
+    "buttonSelected",
+    "buttonSelectedHotkey",
+    "buttonDisabled",
+    "buttonShadow",
+    // input lines: their text, what's selected in it, the cursor, and the arrows that say
+    // there's more to either side
+    "input",
+    "inputSelected",
+    "inputCaret",
+    "inputArrow",
+    // list boxes, and the item that's selected
+    "list",
+    "listSelected",
+    // scroll bars: arrows, track and thumb
+    "scrollBar",
+    // text views
+    "textView",
     // what a shadow makes of the cells it falls on
     "shadow",
 ] as const;
@@ -60,6 +89,27 @@ export const ROLE_KINDS: Record<ThemeRole, "text" | "control" | "disabled" | "de
     windowFrameActive: "text",
     windowIcon: "control",
     windowInterior: "text",
+    dialogFrame: "text",
+    dialogFrameActive: "text",
+    dialogIcon: "control",
+    dialogInterior: "text",
+    dialogHotkey: "text",
+    button: "text",
+    buttonHotkey: "text",
+    buttonDefault: "text",
+    buttonDefaultHotkey: "text",
+    buttonSelected: "text",
+    buttonSelectedHotkey: "text",
+    buttonDisabled: "disabled",
+    buttonShadow: "decoration",
+    input: "text",
+    inputSelected: "text",
+    inputCaret: "control",
+    inputArrow: "control",
+    list: "text",
+    listSelected: "text",
+    scrollBar: "control",
+    textView: "text",
     shadow: "decoration",
 };
 
@@ -70,6 +120,10 @@ export const ROLE_KINDS: Record<ThemeRole, "text" | "control" | "disabled" | "de
 export const HOTKEY_ROLES: readonly (readonly [hotkey: ThemeRole, text: ThemeRole])[] = [
     ["menuHotkey", "menu"],
     ["menuSelectedHotkey", "menuSelected"],
+    ["dialogHotkey", "dialogInterior"],
+    ["buttonHotkey", "button"],
+    ["buttonDefaultHotkey", "buttonDefault"],
+    ["buttonSelectedHotkey", "buttonSelected"],
 ];
 
 /**
@@ -78,16 +132,22 @@ export const HOTKEY_ROLES: readonly (readonly [hotkey: ThemeRole, text: ThemeRol
  */
 export const STATE_ROLES: readonly (readonly [state: ThemeRole, from: ThemeRole])[] = [
     ["menuSelected", "menu"],
+    ["buttonSelected", "button"],
+    ["buttonSelected", "buttonDefault"],
+    ["inputSelected", "input"],
+    ["listSelected", "list"],
 ];
 
 // PC colors, by name, for the themes below
 const BLACK = 0;
 const BLUE = 1;
 const GREEN = 2;
+const CYAN = 3;
 const RED = 4;
 const GRAY = 7;
 const LIGHT_GREEN = 10;
 const DARK_GRAY = 8;
+const LIGHT_CYAN = 11;
 const YELLOW = 14;
 const WHITE = 15;
 
@@ -107,6 +167,27 @@ export const TURBO_VISION: Theme = {
         windowFrameActive: { fg: WHITE, bg: BLUE },
         windowIcon: { fg: LIGHT_GREEN, bg: BLUE },
         windowInterior: { fg: YELLOW, bg: BLUE },
+        dialogFrame: { fg: BLACK, bg: GRAY },
+        dialogFrameActive: { fg: BLACK, bg: GRAY },
+        dialogIcon: { fg: BLUE, bg: GRAY },
+        dialogInterior: { fg: BLACK, bg: GRAY },
+        dialogHotkey: { fg: BLUE, bg: GRAY, underline: true },
+        button: { fg: BLACK, bg: GREEN },
+        buttonHotkey: { fg: BLACK, bg: GREEN, underline: true },
+        buttonDefault: { fg: BLACK, bg: CYAN },
+        buttonDefaultHotkey: { fg: BLUE, bg: CYAN, underline: true },
+        buttonSelected: { fg: WHITE, bg: BLUE },
+        buttonSelectedHotkey: { fg: YELLOW, bg: BLUE, underline: true },
+        buttonDisabled: { fg: DARK_GRAY, bg: GREEN },
+        buttonShadow: { fg: BLACK, bg: GRAY },
+        input: { fg: WHITE, bg: BLUE },
+        inputSelected: { fg: BLACK, bg: CYAN },
+        inputCaret: { fg: BLUE, bg: WHITE },
+        inputArrow: { fg: LIGHT_GREEN, bg: BLUE },
+        list: { fg: BLACK, bg: CYAN },
+        listSelected: { fg: WHITE, bg: BLUE },
+        scrollBar: { fg: BLUE, bg: CYAN },
+        textView: { fg: YELLOW, bg: BLUE },
         shadow: { fg: DARK_GRAY, bg: BLACK },
     },
 };
@@ -130,6 +211,27 @@ export const TURBO_VISION_AUTHENTIC: Theme = {
         windowFrameActive: { fg: WHITE, bg: BLUE },
         windowIcon: { fg: LIGHT_GREEN, bg: BLUE },
         windowInterior: { fg: YELLOW, bg: BLUE },
+        dialogFrame: { fg: BLACK, bg: GRAY },
+        dialogFrameActive: { fg: WHITE, bg: GRAY },
+        dialogIcon: { fg: LIGHT_GREEN, bg: GRAY },
+        dialogInterior: { fg: BLACK, bg: GRAY },
+        dialogHotkey: { fg: YELLOW, bg: GRAY },
+        button: { fg: BLACK, bg: GREEN },
+        buttonHotkey: { fg: YELLOW, bg: GREEN },
+        buttonDefault: { fg: LIGHT_CYAN, bg: GREEN },
+        buttonDefaultHotkey: { fg: YELLOW, bg: GREEN },
+        buttonSelected: { fg: WHITE, bg: GREEN },
+        buttonSelectedHotkey: { fg: YELLOW, bg: GREEN },
+        buttonDisabled: { fg: DARK_GRAY, bg: GREEN },
+        buttonShadow: { fg: BLACK, bg: GRAY },
+        input: { fg: WHITE, bg: BLUE },
+        inputSelected: { fg: WHITE, bg: GREEN },
+        inputCaret: { fg: BLUE, bg: WHITE },
+        inputArrow: { fg: LIGHT_GREEN, bg: BLUE },
+        list: { fg: BLACK, bg: CYAN },
+        listSelected: { fg: WHITE, bg: GREEN },
+        scrollBar: { fg: BLUE, bg: CYAN },
+        textView: { fg: YELLOW, bg: BLUE },
         shadow: { fg: DARK_GRAY, bg: BLACK },
     },
 };

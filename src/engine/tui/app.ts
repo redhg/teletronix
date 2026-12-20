@@ -1,13 +1,16 @@
 import { CellGrid } from "../cells/cells.ts";
 import type { AccessNode } from "./access.ts";
 import { Desktop } from "./desktop.ts";
+import { Dialog } from "./dialog.ts";
 import { type KeyPlatform, matchesShortcut, parseShortcut, type TuiKey } from "./keys.ts";
 import { type Menu, MenuBar } from "./menu.ts";
 import { type StatusItem, StatusLine } from "./status-line.ts";
 import { Surface } from "./surface.ts";
 import { type Theme, TURBO_VISION } from "./theme.ts";
 import {
+    focusView,
     Group,
+    isInside,
     type Point,
     type PointerGrab,
     type View,
@@ -106,6 +109,8 @@ export class TuiApp implements ViewHost {
     private snapshot: TuiSnapshot | null = null;
     /** What the mouse is doing while a button's held (e.g. dragging a window) */
     private grab: PointerGrab | null = null;
+    /** The dialogs showing, the one in front (which has the keys) last */
+    private readonly dialogs: Dialog[] = [];
 
     constructor(options: TuiAppOptions) {
         this.label = options.label;
@@ -173,7 +178,9 @@ export class TuiApp implements ViewHost {
             this.menuBar.bounds = { x: 0, y: 0, width, height: 1 };
         }
         if (this.statusLine) this.statusLine.bounds = { x: 0, y: height - 1, width, height: 1 };
-        for (const window of this.windows) window.fitIn(this.desktop.bounds);
+        for (const child of this.desktop.children) {
+            if (child instanceof Window) child.fitIn(this.desktop.bounds);
+        }
         this.invalidate();
         this.onResize?.(width, height);
     }
@@ -187,9 +194,56 @@ export class TuiApp implements ViewHost {
         return window;
     }
 
-    /** The windows on the desktop, from the back to the front. */
+    /** The windows on the desktop, from the back to the front (not its dialogs). */
     get windows(): Window[] {
-        return this.desktop.children.filter((child): child is Window => child instanceof Window);
+        return this.desktop.children.filter(
+            (child): child is Window => child instanceof Window && !(child instanceof Dialog),
+        );
+    }
+
+    // ─── Dialogs ────────────────────────────────────────────────────────────
+
+    /**
+     * Shows a modal dialog, in front of everything on the desktop (in the middle of it, unless
+     * it was placed), with the keys: nothing else can be used until it ends. The focus goes to
+     * its first control, and back where it was once it ends. Gives the command it ended with:
+     * its button's, or CANCEL.
+     */
+    showDialog(dialog: Dialog): Promise<string> {
+        this.menuBar?.leave();
+        const before = this.desktop.focused;
+        if (!dialog.placed) {
+            const { width, height } = this.desktop.bounds;
+            dialog.bounds = {
+                ...dialog.bounds,
+                x: Math.max(0, Math.floor((width - dialog.bounds.width) / 2)),
+                y: Math.max(0, Math.floor((height - dialog.bounds.height) / 2)),
+            };
+        }
+        // (it's in front, with the keys, before anything's told the app changed)
+        this.dialogs.push(dialog);
+        this.desktop.insert(dialog);
+        this.desktop.focus(dialog);
+        return new Promise((resolve) => {
+            dialog.onEnd((command) => {
+                const at = this.dialogs.indexOf(dialog);
+                if (at !== -1) this.dialogs.splice(at, 1);
+                this.desktop.remove(dialog);
+                // the focus goes back where it was (or to what's in front now)
+                const back =
+                    before && this.desktop.children.includes(before)
+                        ? before
+                        : (this.dialogs.at(-1) ??
+                          this.desktop.children.findLast((c) => c.focusable));
+                this.desktop.focus(back ?? null);
+                resolve(command);
+            });
+        });
+    }
+
+    /** The dialog in front, which has the keys, if one's showing. */
+    get activeDialog(): Dialog | null {
+        return this.dialogs.at(-1) ?? null;
     }
 
     /** The front window, which is active, if there is one. */
@@ -207,14 +261,23 @@ export class TuiApp implements ViewHost {
 
     getSnapshot = (): TuiSnapshot => {
         if (!this.snapshot) {
+            const dialog = this.activeDialog;
+            // (behind a dialog, everything's inert: there to be seen, but not used or read)
+            const behind = (node: AccessNode): AccessNode =>
+                node.id === dialog?.id
+                    ? node
+                    : node.role === "none"
+                      ? { ...node, children: node.children?.map(behind) }
+                      : { ...node, inert: true };
+            const children = this.root.children
+                .map((child) => child.access())
+                .filter((node): node is AccessNode => node !== null);
             this.snapshot = {
                 version: this.version,
                 tree: {
                     id: "tui-app",
                     role: "none",
-                    children: this.root.children
-                        .map((child) => child.access())
-                        .filter((node): node is AccessNode => node !== null),
+                    children: dialog ? children.map(behind) : children,
                 },
                 focus: this.focusId(),
             };
@@ -237,6 +300,8 @@ export class TuiApp implements ViewHost {
      * then the menus' and status line's keys, and the app's own (BUILT_IN_COMMANDS).
      */
     key(key: TuiKey): boolean {
+        const dialog = this.activeDialog;
+        if (dialog) return dialog.handleKey(key);
         if (this.menuBar?.isActive) return this.menuBar.handleKey(key);
         if (this.root.focused?.handleKey(key)) return true;
         if (this.menuBar?.handleShortcut(key)) return true;
@@ -259,7 +324,7 @@ export class TuiApp implements ViewHost {
             this.menuBar.leave();
             return;
         }
-        this.viewFor(id)?.activate(id);
+        this.usable(id)?.activate(id);
     }
 
     /**
@@ -273,8 +338,26 @@ export class TuiApp implements ViewHost {
             if (id === null || !this.menuBar.owns(id)) this.menuBar.leave();
             return false;
         }
-        if (id !== null) this.grab = this.viewFor(id)?.pointerDown(id, at) ?? null;
+        const view = id === null ? undefined : this.usable(id);
+        if (!view || id === null) return false;
+        // (a control takes the focus as it's pressed: its window comes to the front)
+        if (view.focusable && !(view instanceof Window)) focusView(view);
+        this.grab = view.pointerDown(id, at);
         return this.grab !== null;
+    }
+
+    /** The mouse's wheel turned over an element (by its id): lines to scroll, down or up. */
+    wheel(id: string | null, lines: number): boolean {
+        if (id === null || this.menuBar?.isActive) return false;
+        return this.usable(id)?.wheel(lines) ?? false;
+    }
+
+    /**
+     * A text box's real element was edited in the page (by its id): its text now, and what's
+     * selected, in characters (see View.edit).
+     */
+    edit(id: string, value: string, start: number, end: number): void {
+        this.usable(id)?.edit(value, start, end);
     }
 
     /** The mouse moving, with its button held, to a cell. */
@@ -294,13 +377,18 @@ export class TuiApp implements ViewHost {
      */
     focusIn(id: string): void {
         if (this.menuBar?.isActive) return;
-        const view = this.viewFor(id);
-        for (let at: View | null = view ?? null; at; at = at.owner) {
-            if (at instanceof Window) {
-                if (!at.active) at.select();
-                return;
+        const view = this.usable(id);
+        if (!view) return;
+        if (view.focusable && !view.hasFocus) focusView(view);
+        else {
+            for (let at: View | null = view; at; at = at.owner) {
+                if (at instanceof Window) {
+                    if (!at.active) at.select();
+                    break;
+                }
             }
         }
+        view.focusIn(id);
     }
 
     // ─── For views ──────────────────────────────────────────────────────────
@@ -361,9 +449,18 @@ export class TuiApp implements ViewHost {
 
     /** The accessible element that has the focus: in the menus, or the front window. */
     private focusId(): string | null {
+        const dialog = this.activeDialog;
+        if (dialog) return dialog.focusId();
         if (this.menuBar?.isActive) return this.menuBar.focusId();
         const front = this.activeWindow;
         return front?.hasFocus ? front.focusId() : null;
+    }
+
+    /** The view an element's for, unless it's behind a dialog, out of use. */
+    private usable(id: string): View | undefined {
+        const view = this.viewFor(id);
+        const dialog = this.activeDialog;
+        return view && (!dialog || isInside(view, dialog)) ? view : undefined;
     }
 
     private viewFor(id: string): View | undefined {

@@ -7,6 +7,7 @@ import {
     useRef,
     useState,
     useSyncExternalStore,
+    type WheelEvent,
 } from "react";
 import { createPortal } from "react-dom";
 import type { KeyPlatform, TuiApp, TuiKey } from "../../engine/tui/index.ts";
@@ -29,6 +30,15 @@ interface Props {
 }
 
 const MODIFIERS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock", "AltGraph"]);
+
+/** Keys a text box takes for itself: typing, and moving along its line */
+const EDITING = new Set(["Backspace", "Delete", "ArrowLeft", "ArrowRight", "Home", "End"]);
+const editsText = (event: KeyboardEvent) =>
+    event.nativeEvent.isComposing ||
+    event.key === "Process" ||
+    // (the clipboard, undo, select all; Alt or Option, for hotkeys, is the app's)
+    ((event.ctrlKey || event.metaKey) && !event.altKey) ||
+    (!event.altKey && (EDITING.has(event.key) || Array.from(event.key).length === 1));
 
 /** A key press, as the toolkit takes it. */
 export const toTuiKey = (event: KeyboardEvent | globalThis.KeyboardEvent): TuiKey => ({
@@ -150,9 +160,22 @@ export function TuiScreen({ app, textSize = 1 }: Props) {
         app.pointerUp(at ? { x: at.column, y: at.row } : null);
     };
 
+    // The wheel: a line at a time, for a mouse's or a trackpad's (in pixels, so added up)
+    const wheelPixels = useRef(0);
+    const handleWheel = (event: WheelEvent<HTMLElement>) => {
+        const line = cell.height || 24;
+        wheelPixels.current += event.deltaMode === 1 ? event.deltaY * line : event.deltaY;
+        const lines = Math.trunc(wheelPixels.current / line);
+        if (lines === 0) return;
+        wheelPixels.current -= lines * line;
+        app.wheel(elementId(event.target), lines);
+    };
+
     const handleKeyDown = useCallback(
         (event: KeyboardEvent) => {
             if (MODIFIERS.has(event.key)) return;
+            // (in a text box, typing and moving about in it are the page's: see Mirror)
+            if (event.target instanceof HTMLInputElement && editsText(event)) return;
             const handled = app.key(toTuiKey(event));
             // (Esc is never the browser's: in a modal dialog, it would close it)
             if (handled || event.key === "Escape") {
@@ -178,6 +201,7 @@ export function TuiScreen({ app, textSize = 1 }: Props) {
             // (the app says where focus goes, on the press: a raised window's element is moved,
             // and the browser would then focus the screen instead)
             onMouseDown={(event) => event.preventDefault()}
+            onWheel={handleWheel}
             onFocus={(event) => {
                 const id = elementId(event.target);
                 if (id) app.focusIn(id);
@@ -194,6 +218,7 @@ export function TuiScreen({ app, textSize = 1 }: Props) {
                         rows={app.rows}
                         focus={snapshot.focus}
                         onActivate={(id) => app.activate(id)}
+                        onEdit={(id, value, start, end) => app.edit(id, value, start, end)}
                     />,
                     frame,
                 )}

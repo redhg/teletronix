@@ -3,7 +3,35 @@ import type { AccessNode } from "./access.ts";
 import type { Rect } from "./geometry.ts";
 import type { TuiKey } from "./keys.ts";
 import type { Surface } from "./surface.ts";
+import type { ThemeRole } from "./theme.ts";
 import { Group, type Point, type PointerGrab, type View } from "./view.ts";
+
+/** The theme roles a window draws with: a plain window's, or a dialog's. */
+export interface WindowPalette {
+    frame: ThemeRole;
+    frameActive: ThemeRole;
+    icon: ThemeRole;
+    /** Inside, and text drawn there (a label's, a static text's) */
+    interior: ThemeRole;
+    /** A label's hotkey, inside */
+    hotkey: ThemeRole;
+}
+
+export const WINDOW_PALETTE: WindowPalette = {
+    frame: "windowFrame",
+    frameActive: "windowFrameActive",
+    icon: "windowIcon",
+    interior: "windowInterior",
+    hotkey: "windowInterior",
+};
+
+/** The palette of the window a view's in (a plain window's, if it's in none). */
+export function paletteOf(view: View): WindowPalette {
+    for (let at: View | null = view; at; at = at.owner) {
+        if (at instanceof Window) return at.palette;
+    }
+    return WINDOW_PALETTE;
+}
 
 export interface WindowOptions {
     title: string;
@@ -35,7 +63,12 @@ export class Window extends Group {
     readonly title: string;
     private readonly onClose: (() => void) | undefined;
     /** Holds what's inside the frame, in its coordinates */
-    private readonly interior: Group;
+    protected readonly interior: Group;
+
+    /** The theme roles it draws with */
+    get palette(): WindowPalette {
+        return WINDOW_PALETTE;
+    }
 
     constructor(options: WindowOptions) {
         super(options.bounds);
@@ -77,9 +110,10 @@ export class Window extends Group {
     override draw(surface: Surface): void {
         const { width, height } = this.bounds;
         const active = this.active;
-        const frame = surface.style(active ? "windowFrameActive" : "windowFrame");
+        const palette = this.palette;
+        const frame = surface.style(active ? palette.frameActive : palette.frame);
         const lines = active ? DOUBLE : SINGLE;
-        surface.fill({ x: 0, y: 0, width, height }, " ", surface.style("windowInterior"));
+        surface.fill({ x: 0, y: 0, width, height }, " ", surface.style(palette.interior));
         surface.put(0, 0, lines.tl, frame);
         surface.put(width - 1, 0, lines.tr, frame);
         surface.put(0, height - 1, lines.bl, frame);
@@ -95,7 +129,7 @@ export class Window extends Group {
         this.drawTitle(surface, frame);
         if (active) {
             surface.text(CLOSE_AT, 0, "[", frame);
-            surface.put(CLOSE_AT + 1, 0, "■", surface.style("windowIcon"));
+            surface.put(CLOSE_AT + 1, 0, "■", surface.style(palette.icon));
             surface.text(CLOSE_AT + 2, 0, "]", frame);
         }
         super.draw(surface);
@@ -209,7 +243,7 @@ export class Window extends Group {
         if (!this.interior.focused && view.focusable) this.interior.focus(view);
     }
 
-    private get closeId(): string {
+    protected get closeId(): string {
         return `${this.id}-close`;
     }
 

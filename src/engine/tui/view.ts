@@ -38,6 +38,8 @@ export abstract class View {
     focusable = false;
     /** Whether it casts a shadow (to the right, and below), as windows and menus do */
     shadow = false;
+    /** The id of the accessible element that names it (a Label's), if one does */
+    labelledBy: string | null = null;
 
     constructor(bounds: Rect) {
         this.bounds = bounds;
@@ -64,6 +66,34 @@ export abstract class View {
     pointerDown(_id: string, _at: Point): PointerGrab | null {
         return null;
     }
+
+    /**
+     * Its hotkey letter, lower case, for a dialog (Alt and it, or it alone on a button): a
+     * button's, a label's.
+     */
+    hotkey(): string | undefined {
+        return undefined;
+    }
+
+    /** Does what its hotkey does: a button's is pressed, a label's control takes the focus. */
+    pressHotkey(): void {}
+
+    /** The mouse's wheel turned over it: lines to scroll, down (or up, below zero). */
+    wheel(_lines: number): boolean {
+        return false;
+    }
+
+    /**
+     * Its accessible element (`id`, its own or a part's) took the page's focus, e.g. from a
+     * screen reader: an item of a list is selected.
+     */
+    focusIn(_id: string): void {}
+
+    /**
+     * A text box's real element was edited in the page (typed in, pasted in, its cursor
+     * moved): its text now, and what's selected.
+     */
+    edit(_value: string, _start: number, _end: number): void {}
 
     /** What it is, for assistive technology (see AccessNode). */
     access(): AccessNode | null {
@@ -92,6 +122,14 @@ export abstract class View {
         return view instanceof Group ? view.viewHost : null;
     }
 
+    /** Gives a command: to the groups it's in, inside out, then to the app. */
+    giveCommand(command: string): void {
+        for (let owner = this.owner; owner; owner = owner.owner) {
+            if (owner.takeCommand(command)) return;
+        }
+        this.host?.command(command);
+    }
+
     /** Says it looks different now, so the screen is drawn again. */
     invalidate(): void {
         this.host?.invalidate();
@@ -115,8 +153,18 @@ export abstract class View {
 export class Group extends View {
     readonly children: View[] = [];
     focused: View | null = null;
+    /** Whether a view that takes the focus comes to the front too (the desktop's windows) */
+    raisesFocused = false;
     /** For the root of an app: the app */
     viewHost: ViewHost | null = null;
+
+    /**
+     * Takes a command given in it (a button's), before the app does: a dialog's buttons end it.
+     * Returns whether it did.
+     */
+    takeCommand(_command: string): boolean {
+        return false;
+    }
 
     /** Adds a view, on top of the others. */
     insert(view: View): void {
@@ -200,6 +248,23 @@ export class Group extends View {
 export function castShadow(surface: Surface, box: Rect): void {
     surface.shadow({ x: box.x + box.width, y: box.y + 1, width: 2, height: box.height });
     surface.shadow({ x: box.x + 2, y: box.y + box.height, width: box.width, height: 1 });
+}
+
+/**
+ * Gives a view the focus, all the way up: each group it's in focuses it, or what it's in (and
+ * brings it to the front, on the desktop).
+ */
+export function focusView(view: View): void {
+    for (let child = view, owner = view.owner; owner; child = owner, owner = owner.owner) {
+        if (owner.raisesFocused) owner.bringToFront(child);
+        owner.focus(child);
+    }
+}
+
+/** Whether a view is inside another (or is it). */
+export function isInside(view: View, outer: View): boolean {
+    for (let at: View | null = view; at; at = at.owner) if (at === outer) return true;
+    return false;
 }
 
 /** Every view under a view (and it), depth first. */

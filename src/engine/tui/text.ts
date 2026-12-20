@@ -31,3 +31,31 @@ export function labelHotkey(label: string): string | undefined {
 export function labelWidth(label: string): number {
     return Array.from(plainLabel(label)).length;
 }
+
+/**
+ * Text broken into lines no wider than `width` cells: at its own line breaks, and between words
+ * (a word that's too long is broken where it has to be).
+ */
+export function wrapText(text: string, width: number): string[] {
+    const most = Math.max(1, width);
+    const lines: string[] = [];
+    for (const paragraph of text.split("\n")) {
+        let line: string[] = [];
+        for (const word of paragraph.split(" ")) {
+            let chars = Array.from(word);
+            const room = line.length === 0 ? most : most - line.length - 1;
+            if (chars.length <= room) {
+                line = line.length === 0 ? chars : [...line, " ", ...chars];
+                continue;
+            }
+            if (line.length > 0) lines.push(line.join(""));
+            while (chars.length > most) {
+                lines.push(chars.slice(0, most).join(""));
+                chars = chars.slice(most);
+            }
+            line = chars;
+        }
+        lines.push(line.join(""));
+    }
+    return lines;
+}

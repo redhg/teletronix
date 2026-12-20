@@ -64,3 +64,21 @@
 .tui-access [data-tui-focus-drawn]:focus {
     outline: none;
 }
+
+/* A text box: the page's own, doing the typing, but its text, cursor and selection are drawn in
+   the cells */
+.tui-access input {
+    caret-color: transparent;
+    cursor: text;
+}
+
+.tui-access input::selection {
+    background: transparent;
+    color: transparent;
+}
+
+/* A text view's whole text is there to be read, but only its own box takes the mouse */
+.tui-access [role="document"] {
+    overflow: hidden;
+    white-space: pre-wrap;
+}

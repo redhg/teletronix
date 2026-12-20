@@ -4,6 +4,8 @@ import { Group } from "./view.ts";
 
 /** What's behind the windows: the theme's pattern, over and over. Windows go in it. */
 export class Desktop extends Group {
+    override raisesFocused = true;
+
     override draw(surface: Surface): void {
         const { width, height } = this.bounds;
         surface.fill(

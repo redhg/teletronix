@@ -7,7 +7,11 @@ import type { Rect } from "./geometry.ts";
 export interface AccessNode {
     /** The view's id, which the host's element carries */
     id: string;
-    /** An ARIA role (WAI-ARIA Authoring Practices' pattern for the kind of view) */
+    /**
+     * An ARIA role (WAI-ARIA Authoring Practices' pattern for the kind of view); "none" for
+     * no element at all (its children are its owner's), "generic" for one with no role (e.g. a
+     * label's text)
+     */
     role: string;
     /** Its accessible name */
     name?: string;
@@ -38,8 +42,20 @@ export interface AccessNode {
     controls?: string;
     /** The id of the element that names it (aria-labelledby), in place of `name` */
     labelledBy?: string;
-    /** For a menu bar, a list: which way its items run */
+    /** For a menu bar, a list, a scroll bar: which way its items run */
     orientation?: "horizontal" | "vertical";
+    /** For a text box: its text, and what's selected in it (the cursor, if they're the same) */
+    value?: string;
+    selectionStart?: number;
+    selectionEnd?: number;
+    /** For a text box: the most characters it takes */
+    maxLength?: number;
+    /** For a scroll bar: how far along it is, from valueMin to valueMax */
+    valueNow?: number;
+    valueMin?: number;
+    valueMax?: number;
+    /** Whether it can't be reached for now (it's behind a modal dialog): HTML's inert */
+    inert?: boolean;
     children?: AccessNode[];
 }
 

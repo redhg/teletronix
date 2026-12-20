@@ -37,7 +37,5 @@ export default defineConfig({
         url: `http://localhost:${PORT}/`,
         reuseExistingServer: false,
         timeout: 60_000,
-        // the text-mode toolkit's demo (?tui), which the site doesn't have yet
-        env: { VITE_TUI_DEMO: "1" },
     },
 });
