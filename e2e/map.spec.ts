@@ -36,6 +36,11 @@ const program: Program = {
 async function openMap(page: Page) {
     await page.route("**/data/e2e.json", (route) => route.fulfill({ json: program }));
     await page.goto("./?edit&data=e2e");
+    return showMap(page);
+}
+
+/** Goes to the map, in the editor that's open. */
+async function showMap(page: Page) {
     await page
         .getByRole("navigation", { name: "Parts of the program" })
         .getByRole("button", { name: /^Map/ })
@@ -91,8 +96,9 @@ test.describe("the editor's map", () => {
         const moved = await place(vault);
         expect(moved).toBeDefined();
 
+        // (the same page again, as it loads: loading another over it would cut it off)
         await page.reload();
-        const again = await openMap(page);
+        const again = await showMap(page);
         await expect.poll(() => place(card(again, "VAULT"))).toBe(moved);
         await again.getByRole("button", { name: "Arrange again" }).click();
         await expect.poll(() => place(card(again, "VAULT"))).not.toBe(moved);
