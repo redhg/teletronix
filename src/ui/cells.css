@@ -22,3 +22,31 @@
 .cells span {
     text-shadow: inherit;
 }
+
+/* A whole screen of cells, as big as fits in its box, in the middle of it (fit: "box"). Its cells
+   can be seen through, so it has no background of its own: each run of cells has its own, as a
+   block the row's full height, so neighboring rows meet without a seam. */
+.cells-box {
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+}
+
+.cells-box .cells {
+    background: none;
+}
+
+.cells-box .cells span {
+    display: inline-block;
+    height: 1lh;
+    vertical-align: top;
+}
+
+/* cells that show what's behind the grid, or that in a shadow */
+.cells .clear {
+    background: none;
+}
+
+.cells .shade {
+    background: rgb(0 0 0 / 0.5);
+}

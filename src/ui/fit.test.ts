@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Fit, fitColumns } from "./fit.ts";
+import { type Fit, fitCells, fitColumns } from "./fit.ts";
 
 const VGA: Omit<Fit, "width" | "height" | "ratio"> = {
     columns: 80,
@@ -35,5 +35,55 @@ describe("fitting columns", () => {
 
     it("doesn't shrink text past reading on a phone", () => {
         expect(fitColumns({ ...VGA, width: 375, height: 700, ratio: 3 })).toBeNull();
+    });
+});
+
+describe("fitting cells in a box", () => {
+    const SCREEN = { columns: 80, rows: 25, pixelWidth: 9, pixelHeight: 16 };
+
+    it("uses a whole multiple of the font's pixels when that fills most of the room", () => {
+        expect(fitCells({ ...SCREEN, width: 1440, height: 900, ratio: 1 })).toEqual({
+            width: 18,
+            height: 32,
+        });
+        expect(fitCells({ ...SCREEN, width: 1440, height: 900, ratio: 2 })).toEqual({
+            width: 36,
+            height: 64,
+        });
+    });
+
+    it("otherwise as big as fits, in whole screen pixels", () => {
+        expect(fitCells({ ...SCREEN, width: 1300, height: 700, ratio: 1 })).toEqual({
+            width: 15,
+            height: 26,
+        });
+        // (crisp, a little smaller, when that's most of the room)
+        expect(fitCells({ ...SCREEN, width: 1000, height: 700, ratio: 1 })).toEqual({
+            width: 9,
+            height: 16,
+        });
+    });
+
+    it("is held to the height in a wide, short room", () => {
+        const fit = fitCells({ ...SCREEN, width: 3000, height: 500, ratio: 1 });
+        expect(25 * (fit?.height ?? 999)).toBeLessThanOrEqual(500);
+        expect(80 * (fit?.width ?? 999)).toBeLessThanOrEqual(3000);
+    });
+
+    it("never spills out of the room", () => {
+        for (const [width, height, ratio] of [
+            [390, 780, 3],
+            [800, 600, 1],
+            [1280, 720, 1.5],
+            [2560, 1440, 2],
+        ] as const) {
+            const fit = fitCells({ ...SCREEN, width, height, ratio });
+            expect(80 * (fit?.width ?? 0)).toBeLessThanOrEqual(width * ratio);
+            expect(25 * (fit?.height ?? 0)).toBeLessThanOrEqual(height * ratio);
+        }
+    });
+
+    it("has nothing for no room", () => {
+        expect(fitCells({ ...SCREEN, width: 0, height: 700, ratio: 1 })).toBeNull();
     });
 });

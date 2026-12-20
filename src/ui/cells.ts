@@ -1,18 +1,31 @@
 import type { CellGrid, CellRun } from "../engine/cells/cells.ts";
 import { PC_COLORS } from "../engine/cells/cells.ts";
 import { fontStack } from "./appearance.ts";
+import { fitCells } from "./fit.ts";
 import "./cells.css";
 
 /** The PC's own font, whatever the program's, and a character's width in it. */
 export const CELL_FONT = "ibm-vga";
-const ADVANCE = 9 / 16;
+const PIXEL_WIDTH = 9;
+const PIXEL_HEIGHT = 16;
+const ADVANCE = PIXEL_WIDTH / PIXEL_HEIGHT;
+
+export interface CellPainterOptions {
+    /**
+     * How big cells are: the size of the text around them, or smaller to fit the box's width
+     * ("width", the default, for art in a screen's text); or as big as fits in the box both
+     * ways, in the middle of it ("box", for a whole screen of cells, such as a window's).
+     */
+    fit?: "width" | "box";
+}
 
 /**
  * Shows a grid of cells as text in the page: a block for each row, and a span for each run of
  * cells that look the same. Only rows that change are drawn again.
  *
- * Cells are whole screen pixels wide and high, so blocks and box lines meet without gaps. They're
- * the size of the text around them, or smaller if they wouldn't fit.
+ * Cells are whole screen pixels wide and high, so blocks and box lines meet without gaps (see
+ * CellPainterOptions for how big). Cells seen through (CellStyle.through) show what's behind the
+ * box, or that darkened: the grid has no background of its own.
  */
 export class CellPainter {
     private readonly box: HTMLElement;
@@ -21,12 +34,17 @@ export class CellPainter {
     private readonly cells = document.createElement("div");
     private readonly rows: HTMLElement[] = [];
     private readonly observer: ResizeObserver;
+    private readonly fit: "width" | "box";
     private rowHeight = 0;
+    /** A cell's width, in CSS pixels */
+    private cellWidth = 0;
     private scrambled = new Set<number>();
 
-    constructor(box: HTMLElement, grid: CellGrid) {
+    constructor(box: HTMLElement, grid: CellGrid, options: CellPainterOptions = {}) {
         this.box = box;
         this.grid = grid;
+        this.fit = options.fit ?? "width";
+        if (this.fit === "box") box.classList.add("cells-box");
         this.cells.className = "cells";
         this.cells.setAttribute("aria-hidden", "true");
         this.cells.style.fontFamily = fontStack(CELL_FONT);
@@ -43,7 +61,20 @@ export class CellPainter {
     destroy(): void {
         this.observer.disconnect();
         window.removeEventListener("resize", this.resize);
+        this.box.classList.remove("cells-box");
         this.box.replaceChildren();
+    }
+
+    /** The cell at a place in the window (e.g. a click's clientX and clientY), if it's on one. */
+    cellAt(x: number, y: number): { row: number; column: number } | null {
+        const box = this.cells.getBoundingClientRect();
+        if (!(this.cellWidth > 0) || !(this.rowHeight > 0)) return null;
+        const column = Math.floor((x - box.left) / this.cellWidth);
+        const row = Math.floor((y - box.top) / this.rowHeight);
+        if (column < 0 || column >= this.grid.columns || row < 0 || row >= this.grid.rows) {
+            return null;
+        }
+        return { row, column };
     }
 
     /** Draws these rows again, as the grid has them. */
@@ -82,8 +113,10 @@ export class CellPainter {
         this.rows[row]?.replaceChildren(
             ...runs.map((run) => {
                 const span = document.createElement("span");
-                const { fg, bg, blink } = run;
-                span.className = `${PC_COLORS[fg]}${bg ? ` on-${PC_COLORS[bg]}` : ""}${blink ? " blink" : ""}`;
+                const { fg, bg, blink, through } = run;
+                span.className = through
+                    ? through
+                    : `${PC_COLORS[fg]} on-${PC_COLORS[bg]}${blink ? " blink" : ""}`;
                 span.textContent = run.text;
                 return span;
             }),
@@ -92,13 +125,29 @@ export class CellPainter {
 
     private readonly resize = (): void => {
         const ratio = window.devicePixelRatio || 1;
-        const text = Number.parseFloat(getComputedStyle(this.box).fontSize);
-        const room = this.box.clientWidth / this.grid.columns;
-        if (!(room > 0)) return;
         // in screen pixels
-        const width = Math.max(1, Math.floor(Math.min(text * ADVANCE, room) * ratio + 0.01));
+        let width: number;
+        let height: number;
+        if (this.fit === "box") {
+            const fit = fitCells({
+                columns: this.grid.columns,
+                rows: Math.max(1, this.grid.rows),
+                width: this.box.clientWidth,
+                height: this.box.clientHeight,
+                ratio,
+                pixelWidth: PIXEL_WIDTH,
+                pixelHeight: PIXEL_HEIGHT,
+            });
+            if (!fit) return;
+            ({ width, height } = fit);
+        } else {
+            const text = Number.parseFloat(getComputedStyle(this.box).fontSize);
+            const room = this.box.clientWidth / this.grid.columns;
+            if (!(room > 0)) return;
+            width = Math.max(1, Math.floor(Math.min(text * ADVANCE, room) * ratio + 0.01));
+            height = Math.floor(width / ADVANCE + 0.01);
+        }
         const size = width / ADVANCE;
-        const height = Math.floor(size + 0.01);
         // Browsers round sizes in CSS pixels, which leaves hairlines between cells where a CSS
         // pixel isn't a whole number of screen pixels (many Android phones): there, it's laid
         // out in screen pixels and scaled down to them.
@@ -110,6 +159,7 @@ export class CellPainter {
         style.width = `${width * this.grid.columns * unit}px`;
         style.transform = scaled ? `scale(${1 / ratio})` : "";
         this.rowHeight = height / ratio;
+        this.cellWidth = width / ratio;
         const frame = this.cells.parentElement;
         if (frame) frame.style.width = `${(width * this.grid.columns) / ratio}px`;
         this.fitHeight();

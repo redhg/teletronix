@@ -46,3 +46,33 @@ export function fitColumns(fit: Fit): { fontSize: number; lineHeight: number } |
         lineHeight: Math.floor(fontSize * lineSpacing * ratio + 0.001) / ratio,
     };
 }
+
+export interface CellFit {
+    columns: number;
+    rows: number;
+    /** The room for them, in CSS pixels */
+    width: number;
+    height: number;
+    /** Screen pixels per CSS pixel */
+    ratio: number;
+    /** The font's character width at its own size, and its pixel height (9 and 16, VGA's) */
+    pixelWidth: number;
+    pixelHeight: number;
+}
+
+/**
+ * The biggest cell, in whole screen pixels, that fits a grid of them in the room both ways: a
+ * whole multiple of the font's own pixels, so it stays crisp, when that fills most of the
+ * room. Null if there's no room at all.
+ */
+export function fitCells(fit: CellFit): { width: number; height: number } | null {
+    const { columns, rows, ratio, pixelWidth, pixelHeight } = fit;
+    const across = Math.floor((fit.width * ratio) / columns);
+    // (a cell's height follows from its width: the font's own shape)
+    const down = Math.floor(((fit.height * ratio) / rows) * (pixelWidth / pixelHeight));
+    const most = Math.min(across, down);
+    if (most < 1) return null;
+    const crisp = Math.floor(most / pixelWidth) * pixelWidth;
+    const width = crisp >= most * CRISP_ENOUGH ? crisp : most;
+    return { width, height: Math.floor((width * pixelHeight) / pixelWidth + 0.01) };
+}
