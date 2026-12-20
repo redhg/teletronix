@@ -2,7 +2,7 @@
 // src/ui/tui/index.ts, which adds the host that shows it.
 
 export { type AccessNode, accessNodes } from "./access.ts";
-export { TuiApp, type TuiAppOptions, type TuiSnapshot } from "./app.ts";
+export { BUILT_IN_COMMANDS, TuiApp, type TuiAppOptions, type TuiSnapshot } from "./app.ts";
 export { Desktop } from "./desktop.ts";
 export type { Rect } from "./geometry.ts";
 export {
@@ -15,6 +15,7 @@ export {
     shortcutLabel,
     type TuiKey,
 } from "./keys.ts";
+export { type Menu, MenuBar, type MenuEntry, type MenuItem } from "./menu.ts";
 export { type StatusItem, StatusLine } from "./status-line.ts";
 export { Surface } from "./surface.ts";
 export {
@@ -27,4 +28,6 @@ export {
     TURBO_VISION,
     TURBO_VISION_AUTHENTIC,
 } from "./theme.ts";
+export type { Point, PointerGrab } from "./view.ts";
 export { Group, View } from "./view.ts";
+export { Window, type WindowOptions } from "./window.ts";

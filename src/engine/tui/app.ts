@@ -1,11 +1,20 @@
 import { CellGrid } from "../cells/cells.ts";
 import type { AccessNode } from "./access.ts";
 import { Desktop } from "./desktop.ts";
-import type { KeyPlatform, TuiKey } from "./keys.ts";
+import { type KeyPlatform, matchesShortcut, parseShortcut, type TuiKey } from "./keys.ts";
+import { type Menu, MenuBar } from "./menu.ts";
 import { type StatusItem, StatusLine } from "./status-line.ts";
 import { Surface } from "./surface.ts";
 import { type Theme, TURBO_VISION } from "./theme.ts";
-import { Group, type View, type ViewHost, viewsUnder } from "./view.ts";
+import {
+    Group,
+    type Point,
+    type PointerGrab,
+    type View,
+    type ViewHost,
+    viewsUnder,
+} from "./view.ts";
+import { Window } from "./window.ts";
 
 export interface TuiAppOptions {
     /** What the app is called, for assistive technology (its region's name) */
@@ -15,6 +24,8 @@ export interface TuiAppOptions {
     rows?: number;
     /** Its colors (default: TURBO_VISION) */
     theme?: Theme;
+    /** The menu bar's menus, along the top row; none, no menu bar */
+    menus?: readonly Menu[];
     /** The status line's items, along the bottom row; none, no status line */
     status?: readonly StatusItem[];
     /**
@@ -22,9 +33,27 @@ export interface TuiAppOptions {
      * finds out from the browser (see TuiScreen).
      */
     platform?: KeyPlatform;
-    /** Gets every command nothing else took: a status line item's, a menu's, a button's */
+    /**
+     * Gets every command nothing else took: a status line item's, a menu item's, a button's.
+     * The app's own (BUILT_IN_COMMANDS) don't come here.
+     */
     onCommand?: (command: string) => void;
 }
+
+/**
+ * Commands the app carries out itself, for menus and the status line to give, with the keys
+ * that give them anywhere.
+ */
+export const BUILT_IN_COMMANDS = {
+    /** Goes to the menu bar */
+    menu: "F10",
+    /** Brings the window at the back to the front */
+    next: "F6",
+    /** Sends the front window to the back */
+    previous: "Shift+F6",
+    /** Closes the front window */
+    close: "Alt+F3",
+} as const;
 
 /** The app as the host shows it: a new object whenever anything in it changes. */
 export interface TuiSnapshot {
@@ -37,9 +66,9 @@ export interface TuiSnapshot {
 }
 
 /**
- * A text-mode app, as Turbo Vision drew them: a desktop with windows on it, and a status line
- * along the bottom. Framework-free: a host (src/ui/tui/) shows its grid and its accessible
- * elements, and passes it keys and clicks.
+ * A text-mode app, as Turbo Vision drew them: a menu bar along the top, a desktop with windows
+ * on it, and a status line along the bottom. Framework-free: a host (src/ui/tui/) shows its
+ * grid and its accessible elements, and passes it keys and clicks.
  */
 export class TuiApp implements ViewHost {
     readonly label: string;
@@ -48,12 +77,13 @@ export class TuiApp implements ViewHost {
     /** What's on the screen, once paint() has brought it up to date */
     readonly grid: CellGrid;
     readonly desktop: Desktop;
+    readonly menuBar: MenuBar | null;
     readonly statusLine: StatusLine | null;
+    /** Whether the app's owner chose the platform, rather than the host */
+    readonly platformChosen: boolean;
 
     private currentTheme: Theme;
     private currentPlatform: KeyPlatform;
-    /** Whether the app's owner chose the platform, rather than the host */
-    readonly platformChosen: boolean;
     private readonly onCommand: ((command: string) => void) | undefined;
     private readonly root: Group;
     /** Where each frame is drawn from scratch, before it's copied to the grid */
@@ -61,6 +91,8 @@ export class TuiApp implements ViewHost {
     private readonly listeners = new Set<() => void>();
     private version = 0;
     private snapshot: TuiSnapshot | null = null;
+    /** What the mouse is doing while a button's held (e.g. dragging a window) */
+    private grab: PointerGrab | null = null;
 
     constructor(options: TuiAppOptions) {
         this.label = options.label;
@@ -75,20 +107,45 @@ export class TuiApp implements ViewHost {
 
         this.root = new Group({ x: 0, y: 0, width: this.columns, height: this.rows });
         this.root.viewHost = this;
+        const menus = options.menus ?? [];
         const status = options.status ?? [];
-        const statusRows = status.length > 0 ? 1 : 0;
+        const top = menus.length > 0 ? 1 : 0;
+        const bottom = status.length > 0 ? 1 : 0;
         this.desktop = new Desktop({
             x: 0,
-            y: 0,
+            y: top,
             width: this.columns,
-            height: this.rows - statusRows,
+            height: this.rows - top - bottom,
         });
         this.root.insert(this.desktop);
-        this.statusLine =
-            status.length > 0
-                ? new StatusLine({ x: 0, y: this.rows - 1, width: this.columns, height: 1 }, status)
-                : null;
+        this.root.focus(this.desktop);
+        this.menuBar = top
+            ? new MenuBar({ x: 0, y: 0, width: this.columns, height: 1 }, menus)
+            : null;
+        if (this.menuBar) this.root.insert(this.menuBar);
+        this.statusLine = bottom
+            ? new StatusLine({ x: 0, y: this.rows - 1, width: this.columns, height: 1 }, status)
+            : null;
         if (this.statusLine) this.root.insert(this.statusLine);
+    }
+
+    // ─── Windows ────────────────────────────────────────────────────────────
+
+    /** Puts a window on the desktop, in front and active. */
+    open(window: Window): Window {
+        this.desktop.insert(window);
+        window.select();
+        return window;
+    }
+
+    /** The windows on the desktop, from the back to the front. */
+    get windows(): Window[] {
+        return this.desktop.children.filter((child): child is Window => child instanceof Window);
+    }
+
+    /** The front window, which is active, if there is one. */
+    get activeWindow(): Window | null {
+        return this.windows.at(-1) ?? null;
     }
 
     // ─── For the host ───────────────────────────────────────────────────────
@@ -110,7 +167,7 @@ export class TuiApp implements ViewHost {
                         .map((child) => child.access())
                         .filter((node): node is AccessNode => node !== null),
                 },
-                focus: null,
+                focus: this.focusId(),
             };
         }
         return this.snapshot;
@@ -119,22 +176,82 @@ export class TuiApp implements ViewHost {
     /** Draws the screen as it is now. Returns the rows of `grid` that changed. */
     paint(): number[] {
         this.back.clear();
-        this.root.draw(new Surface(this.back, this.currentTheme));
+        const surface = new Surface(this.back, this.currentTheme);
+        this.root.draw(surface);
+        // (an open menu is over everything)
+        this.menuBar?.drawMenu(surface);
         return this.grid.copy(this.back);
     }
 
-    /** Takes a key press: the focused view's first, then the status line's. */
+    /**
+     * Takes a key press: the menus', while they have the keyboard; then the focused view's;
+     * then the menus' and status line's keys, and the app's own (BUILT_IN_COMMANDS).
+     */
     key(key: TuiKey): boolean {
+        if (this.menuBar?.isActive) return this.menuBar.handleKey(key);
         if (this.root.focused?.handleKey(key)) return true;
-        return this.statusLine?.handleKey(key) ?? false;
+        if (this.menuBar?.handleShortcut(key)) return true;
+        if (this.statusLine?.handleKey(key)) return true;
+        for (const [command, shortcut] of Object.entries(BUILT_IN_COMMANDS)) {
+            if (matchesShortcut(parseShortcut(shortcut), key)) {
+                this.command(command);
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
      * A click, a tap or a screen reader's press on an accessible element, by its id: it does
-     * what the cells under it are for. (A part's id is its view's, a dash, and more.)
+     * what the cells under it are for. With a menu open, a click anywhere else shuts it.
      */
     activate(id: string): void {
+        if (this.menuBar?.isActive && !this.menuBar.owns(id)) {
+            this.menuBar.leave();
+            return;
+        }
         this.viewFor(id)?.activate(id);
+    }
+
+    /**
+     * A mouse button pressed at a cell, on an accessible element (by its id) or on no element
+     * (null). With a menu open, anywhere else shuts it. Returns whether the press goes on
+     * (e.g. dragging a window), so the mouse's moves until it's let go are the app's.
+     */
+    pointerDown(id: string | null, at: Point): boolean {
+        this.grab = null;
+        if (this.menuBar?.isActive) {
+            if (id === null || !this.menuBar.owns(id)) this.menuBar.leave();
+            return false;
+        }
+        if (id !== null) this.grab = this.viewFor(id)?.pointerDown(id, at) ?? null;
+        return this.grab !== null;
+    }
+
+    /** The mouse moving, with its button held, to a cell. */
+    pointerMove(at: Point): void {
+        this.grab?.move(at);
+    }
+
+    /** The mouse's button let go, at a cell (or off the screen: null). */
+    pointerUp(at: Point | null): void {
+        if (at) this.grab?.up?.(at);
+        this.grab = null;
+    }
+
+    /**
+     * The page's focus moved to an accessible element (e.g. by a screen reader): the window
+     * it's in comes to the front.
+     */
+    focusIn(id: string): void {
+        if (this.menuBar?.isActive) return;
+        const view = this.viewFor(id);
+        for (let at: View | null = view ?? null; at; at = at.owner) {
+            if (at instanceof Window) {
+                if (!at.active) at.select();
+                return;
+            }
+        }
     }
 
     // ─── For views ──────────────────────────────────────────────────────────
@@ -145,8 +262,27 @@ export class TuiApp implements ViewHost {
         for (const listener of [...this.listeners]) listener();
     }
 
-    /** Gives a command, as a status line item or a button does: to onCommand. */
+    /** Gives a command: the app's own (BUILT_IN_COMMANDS), or onCommand. */
     command(command: string): void {
+        const windows = this.windows;
+        switch (command) {
+            case "menu":
+                this.menuBar?.enter();
+                return;
+            case "next":
+                windows[0]?.select();
+                return;
+            case "previous": {
+                const front = windows.at(-1);
+                if (!front || windows.length < 2) return;
+                this.desktop.sendToBack(front);
+                windows.at(-2)?.select();
+                return;
+            }
+            case "close":
+                this.activeWindow?.close();
+                return;
+        }
         this.onCommand?.(command);
     }
 
@@ -172,6 +308,13 @@ export class TuiApp implements ViewHost {
         if (platform === this.currentPlatform) return;
         this.currentPlatform = platform;
         this.invalidate();
+    }
+
+    /** The accessible element that has the focus: in the menus, or the front window. */
+    private focusId(): string | null {
+        if (this.menuBar?.isActive) return this.menuBar.focusId();
+        const front = this.activeWindow;
+        return front?.hasFocus ? front.focusId() : null;
     }
 
     private viewFor(id: string): View | undefined {

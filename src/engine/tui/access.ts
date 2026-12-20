@@ -17,6 +17,11 @@ export interface AccessNode {
     rect?: Rect;
     /** Whether it takes the keyboard's focus (as a real element does) */
     focusable?: boolean;
+    /**
+     * Whether it shows its own focus in its cells (a window's double frame, a menu item picked
+     * out), so the host draws no ring of its own around it
+     */
+    focusDrawn?: boolean;
     /** Whether a click or tap on it does something (see TuiApp.activate) */
     target?: boolean;
     /** The keys that work it, as aria-keyshortcuts has them: "Alt+X F3" */
@@ -25,6 +30,16 @@ export interface AccessNode {
     expanded?: boolean;
     selected?: boolean;
     pressed?: boolean;
+    /** For a radio or checkbox menu item: whether it's chosen */
+    checked?: boolean;
+    /** What kind of thing it opens (aria-haspopup), e.g. "menu" */
+    hasPopup?: string;
+    /** The id of the element it opens or controls (aria-controls) */
+    controls?: string;
+    /** The id of the element that names it (aria-labelledby), in place of `name` */
+    labelledBy?: string;
+    /** For a menu bar, a list: which way its items run */
+    orientation?: "horizontal" | "vertical";
     children?: AccessNode[];
 }
 

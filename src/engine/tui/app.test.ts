@@ -6,7 +6,7 @@ import { TURBO_VISION, TURBO_VISION_AUTHENTIC } from "./theme.ts";
 
 const STATUS = [
     { key: "Alt+X", text: "Exit", command: "quit" },
-    { key: "F10", text: "Menu", command: "menu" },
+    { key: "F1", text: "Help", command: "help" },
 ];
 
 const app = (onCommand = vi.fn()) => ({
@@ -21,7 +21,7 @@ describe("an app", () => {
         const rows = tui.grid.toString().split("\n");
         expect(rows).toHaveLength(25);
         expect(rows[0]).toBe("░".repeat(80));
-        expect(rows[24]).toBe("  Alt+X Exit  F10 Menu");
+        expect(rows[24]).toBe("  Alt+X Exit  F1 Help");
         expect(tui.grid.get(0, 0)?.style).toMatchObject(TURBO_VISION.styles.desktop);
         expect(tui.grid.get(24, 2)?.style).toMatchObject(TURBO_VISION.styles.menuHotkey);
         expect(tui.grid.get(24, 8)?.style).toMatchObject(TURBO_VISION.styles.menu);
@@ -33,7 +33,7 @@ describe("an app", () => {
         const { app: tui, onCommand } = app();
         tui.setPlatform("mac");
         tui.paint();
-        expect(tui.grid.toString().split("\n")[24]).toBe("  Opt+X Exit  F10 Menu");
+        expect(tui.grid.toString().split("\n")[24]).toBe("  Opt+X Exit  F1 Help");
         // (the same key, Option, which a Mac turns into a symbol)
         expect(tui.key({ ...press("≈", { alt: true }), code: "KeyX" })).toBe(true);
         expect(onCommand).toHaveBeenCalledWith("quit");
@@ -76,15 +76,15 @@ describe("an app", () => {
                 target: true,
             },
             {
-                name: "Menu",
-                keyshortcuts: "F10",
-                rect: { x: 13, y: 24, width: 10, height: 1 },
+                name: "Help",
+                keyshortcuts: "F1",
+                rect: { x: 13, y: 24, width: 9, height: 1 },
                 target: true,
             },
         ]);
         // pressing one does what its key does
         tui.activate(buttons[1]?.id ?? "");
-        expect(onCommand).toHaveBeenCalledWith("menu");
+        expect(onCommand).toHaveBeenCalledWith("help");
     });
 
     it("draws again in another theme, and tells its host", () => {

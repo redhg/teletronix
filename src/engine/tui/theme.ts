@@ -24,6 +24,11 @@ export const THEME_ROLES = [
     "menuSelectedHotkey",
     "menuDisabled",
     "menuSelectedDisabled",
+    // windows: their frames (and titles), active and not, their icons (the close box), and inside
+    "windowFrame",
+    "windowFrameActive",
+    "windowIcon",
+    "windowInterior",
     // what a shadow makes of the cells it falls on
     "shadow",
 ] as const;
@@ -39,10 +44,11 @@ export interface Theme {
 }
 
 /**
- * What each role is, for the contrast it needs: text (4.5:1 against its background), the text
- * of something that's disabled (none: WCAG leaves it out), or decoration (none).
+ * What each role is, for the contrast it needs: text (4.5:1 against its background), a control
+ * drawn as a symbol (3:1, e.g. a close box), the text of something that's disabled (none: WCAG
+ * leaves it out), or decoration (none).
  */
-export const ROLE_KINDS: Record<ThemeRole, "text" | "disabled" | "decoration"> = {
+export const ROLE_KINDS: Record<ThemeRole, "text" | "control" | "disabled" | "decoration"> = {
     desktop: "decoration",
     menu: "text",
     menuHotkey: "text",
@@ -50,6 +56,10 @@ export const ROLE_KINDS: Record<ThemeRole, "text" | "disabled" | "decoration"> =
     menuSelectedHotkey: "text",
     menuDisabled: "disabled",
     menuSelectedDisabled: "disabled",
+    windowFrame: "text",
+    windowFrameActive: "text",
+    windowIcon: "control",
+    windowInterior: "text",
     shadow: "decoration",
 };
 
@@ -76,6 +86,7 @@ const BLUE = 1;
 const GREEN = 2;
 const RED = 4;
 const GRAY = 7;
+const LIGHT_GREEN = 10;
 const DARK_GRAY = 8;
 const YELLOW = 14;
 const WHITE = 15;
@@ -92,6 +103,10 @@ export const TURBO_VISION: Theme = {
         menuSelectedHotkey: { fg: YELLOW, bg: BLUE, underline: true },
         menuDisabled: { fg: DARK_GRAY, bg: GRAY },
         menuSelectedDisabled: { fg: GRAY, bg: BLUE },
+        windowFrame: { fg: GRAY, bg: BLUE },
+        windowFrameActive: { fg: WHITE, bg: BLUE },
+        windowIcon: { fg: LIGHT_GREEN, bg: BLUE },
+        windowInterior: { fg: YELLOW, bg: BLUE },
         shadow: { fg: DARK_GRAY, bg: BLACK },
     },
 };
@@ -111,6 +126,10 @@ export const TURBO_VISION_AUTHENTIC: Theme = {
         menuSelectedHotkey: { fg: RED, bg: GREEN },
         menuDisabled: { fg: DARK_GRAY, bg: GRAY },
         menuSelectedDisabled: { fg: DARK_GRAY, bg: GREEN },
+        windowFrame: { fg: GRAY, bg: BLUE },
+        windowFrameActive: { fg: WHITE, bg: BLUE },
+        windowIcon: { fg: LIGHT_GREEN, bg: BLUE },
+        windowInterior: { fg: YELLOW, bg: BLUE },
         shadow: { fg: DARK_GRAY, bg: BLACK },
     },
 };

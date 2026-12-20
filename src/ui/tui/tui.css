@@ -3,6 +3,9 @@
     position: fixed;
     inset: 0;
     background: #000000;
+    /* (dragging a window mustn't select the page's text) */
+    user-select: none;
+    -webkit-user-select: none;
 }
 
 .tui-screen:focus {
@@ -55,4 +58,9 @@
     outline: 2px solid #ffff55;
     outline-offset: -2px;
     box-shadow: inset 0 0 0 4px #000000;
+}
+
+/* (and none at all, the browser's own included, on what draws its focus in its cells) */
+.tui-access [data-tui-focus-drawn]:focus {
+    outline: none;
 }

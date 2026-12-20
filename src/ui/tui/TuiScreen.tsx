@@ -1,5 +1,6 @@
 import {
     type KeyboardEvent,
+    type PointerEvent,
     useCallback,
     useEffect,
     useLayoutEffect,
@@ -99,15 +100,46 @@ export function TuiScreen({ app, textSize = 1 }: Props) {
 
     useEffect(() => painter.current?.setScale(textSize), [textSize]);
 
-    // the keyboard starts here, and the focus follows the app's (scrolled into view, if the
-    // screen's bigger than the window)
+    // the keyboard starts here, and the page's focus follows the app's (scrolled into view, if
+    // the screen's bigger than the window): after every change, since an element can lose it
+    // as the app's elements are put in another order
     useEffect(() => {
         const id = snapshot.focus;
-        const element = id
-            ? frame?.querySelector<HTMLElement>(`[data-tui-id="${CSS.escape(id)}"]`)
+        const element =
+            (id && frame?.querySelector<HTMLElement>(`[data-tui-id="${CSS.escape(id)}"]`)) ||
+            region.current;
+        if (!element || document.activeElement === element) return;
+        // (scrolled in alike in every browser: Firefox shows only a corner of one that's big)
+        element.focus({ preventScroll: true });
+        element.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }, [snapshot, frame]);
+
+    // The mouse: a press on an accessible element goes to its view, with the cell it's on (a
+    // window's title bar, to drag); one between them, to the app (e.g. to shut a menu). Clicks
+    // on elements are their own (see Mirror).
+    const elementId = (target: EventTarget | null) =>
+        target instanceof Element
+            ? (target.closest<HTMLElement>("[data-tui-id]")?.dataset.tuiId ?? null)
             : null;
-        (element ?? region.current)?.focus();
-    }, [snapshot.focus, frame]);
+    const handlePointerDown = (event: PointerEvent<HTMLElement>) => {
+        if (event.button !== 0) return;
+        const at = painter.current?.cellAt(event.clientX, event.clientY);
+        if (!at) return;
+        // (only for a drag: a captured press's click would go to the capturing element, not
+        // to the button under it)
+        if (app.pointerDown(elementId(event.target), { x: at.column, y: at.row })) {
+            event.currentTarget.setPointerCapture(event.pointerId);
+        }
+    };
+    const handlePointerMove = (event: PointerEvent<HTMLElement>) => {
+        if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+        const at = painter.current?.cellAt(event.clientX, event.clientY);
+        if (at) app.pointerMove({ x: at.column, y: at.row });
+    };
+    const handlePointerUp = (event: PointerEvent<HTMLElement>) => {
+        const at = painter.current?.cellAt(event.clientX, event.clientY);
+        app.pointerUp(at ? { x: at.column, y: at.row } : null);
+    };
 
     const handleKeyDown = useCallback(
         (event: KeyboardEvent) => {
@@ -130,6 +162,17 @@ export function TuiScreen({ app, textSize = 1 }: Props) {
             aria-label={app.label}
             tabIndex={-1}
             onKeyDown={handleKeyDown}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={() => app.pointerUp(null)}
+            // (the app says where focus goes, on the press: a raised window's element is moved,
+            // and the browser would then focus the screen instead)
+            onMouseDown={(event) => event.preventDefault()}
+            onFocus={(event) => {
+                const id = elementId(event.target);
+                if (id) app.focusIn(id);
+            }}
         >
             <div ref={box} className="tui-box" />
             {frame &&
@@ -140,6 +183,7 @@ export function TuiScreen({ app, textSize = 1 }: Props) {
                         cell={cell}
                         columns={app.columns}
                         rows={app.rows}
+                        focus={snapshot.focus}
                         onActivate={(id) => app.activate(id)}
                     />,
                     frame,

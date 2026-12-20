@@ -5,8 +5,9 @@ desktop, windows, menus, a status line and dialogs, drawn in a PC's 80×25 chara
 It's for programs built on Teletronix in TypeScript, such as a game on a fork of it: there's
 no JSON for it yet.
 
-**Being built.** So far: the desktop, the status line, themes, and the accessible elements.
-Windows, menus, dialogs and their controls, and an overlay above a running program come next
+**Being built.** So far: the desktop, windows, the menu bar, the status line, themes, and the
+accessible elements. Dialogs and their controls, and an overlay above a running program, come
+next
 (see [ROADMAP.md](../ROADMAP.md)). The demo is `?tui`, on the dev server (`npm run dev`) only
 for now.
 
@@ -14,18 +15,40 @@ for now.
 Everything is in `src/ui/tui/index.ts`.
 
 ```tsx
-import { TuiApp, TuiScreen } from "./ui/tui/index.ts";
+import { TuiApp, TuiScreen, Window } from "./ui/tui/index.ts";
 
 const app = new TuiApp({
     label: "Ship's computer", // its name, for assistive technology
+    menus: [
+        {
+            title: "~F~ile", // ~ marks the hotkey: Alt+F
+            items: [
+                { text: "~N~ew", command: "new" },
+                "-", // a line between items
+                { text: "E~x~it", command: "quit", key: "Alt+X" },
+            ],
+        },
+    ],
     status: [{ key: "Alt+X", text: "Exit", command: "quit" }],
-    onCommand: (command) => { /* "quit" */ },
+    onCommand: (command) => { /* "new", "quit" */ },
 });
+app.open(new Window({ title: "Log", bounds: { x: 2, y: 1, width: 40, height: 12 } }));
 root.render(<TuiScreen app={app} />);
 ```
 
 - `TuiApp` is the app itself, with no framework: its views, what they draw, and the keys and
   commands. `TuiScreen` shows it over the whole window and passes it keys and clicks.
+- **Windows:** `app.open(window)` puts one on the desktop, at the front, with the focus.
+  Its `bounds` are in the desktop's cells (below the menu bar). The front window is active: a
+  double frame and a close box. A click raises a window, and its title bar drags it. F6 and
+  Shift+F6 go through the windows, and Alt+F3 (or the close box) closes the active one, which
+  calls its `onClose`. `window.add(view)` puts a view inside it.
+- **Menu bar:** `menus` run along the top row, each with its items, which give commands. F10,
+  or Alt and a menu's hotkey, goes to the bar; the arrow keys go from menu to menu and item to
+  item, Enter (or an item's hotkey) chooses, and Esc steps back to where the focus was. An
+  item's `key` works from anywhere, and is shown beside it. `disabled` items can't be chosen;
+  `checked` ones are ticked (as a choice of one, `menuitemradio`). `app.menuBar.setMenus(…)`
+  changes them.
 - **Status line:** `status` items run along the bottom row. Each one's key works from
   anywhere, and the item is a button too. `app.statusLine.setItems(…)` changes them.
 - **Keys on a Mac:** shortcuts are written once, PC-style (`"Alt+X"`), and shown as the
@@ -34,9 +57,12 @@ root.render(<TuiScreen app={app} />);
   which from the browser; `platform: "mac"` or `"pc"` on the app decides instead. For
   assistive technology they stay `Alt+X` (`aria-keyshortcuts`), which VoiceOver reads as
   Option. Cmd isn't used: browsers keep most Cmd shortcuts for themselves. Function keys
-  need fn on most Mac keyboards.
-- **Commands:** status line items (and, to come, menus and buttons) give commands, which
-  reach `onCommand` unless a view takes them.
+  need fn on most Mac keyboards, so every function-key command should be in a menu as well,
+  which Option and a letter reaches.
+- **Commands:** menu items and status line items (and, to come, buttons) give commands,
+  which reach `onCommand` unless the app takes them. It takes four itself
+  (`BUILT_IN_COMMANDS`), with their keys: `menu` (F10), `next` (F6), `previous` (Shift+F6) and
+  `close` (Alt+F3). Menus and the status line can give those too.
 - **Themes:** `theme` (or `app.setTheme`) sets the colors. `TURBO_VISION`, the default, is
   Turbo Vision's look with every pair readable: a gray `░` desktop on blue, menus in black on
   gray, hotkeys in blue and underlined, and the selection in white on blue.

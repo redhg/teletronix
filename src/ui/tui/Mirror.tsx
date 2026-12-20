@@ -8,9 +8,22 @@ interface Props {
     cell: { width: number; height: number };
     columns: number;
     rows: number;
+    /** The element with the focus, the only one in the page's tab order (a roving tabindex) */
+    focus: string | null;
     /** A click, tap or screen reader's press on an element, by its view's id */
     onActivate: (id: string) => void;
 }
+
+/** Roles whose name is their text (ARIA's "name from content") */
+const NAMED_BY_TEXT = new Set([
+    "button",
+    "menuitem",
+    "menuitemradio",
+    "menuitemcheckbox",
+    "option",
+    "tab",
+    "link",
+]);
 
 /**
  * The app's accessible elements, built from its views' descriptions (see AccessNode): real
@@ -20,7 +33,7 @@ interface Props {
  * views. Their text is the real text, there for assistive technology and the reader's own
  * styles; the cells are what's seen.
  */
-export function Mirror({ tree, cell, columns, rows, onActivate }: Props) {
+export function Mirror({ tree, cell, columns, rows, focus, onActivate }: Props) {
     const toBox = (rect: Rect): Box => ({
         left: rect.x * cell.width,
         top: rect.y * cell.height,
@@ -49,30 +62,48 @@ export function Mirror({ tree, cell, columns, rows, onActivate }: Props) {
             : undefined;
         const inside = box ?? origin;
         const children = node.children?.map((child) => render(child, inside));
+        // a button, a menu item and the like are named by their text, the real text; others
+        // (a group, a menu) by a label
+        const leaf = NAMED_BY_TEXT.has(node.role);
         const common = {
+            id: node.id,
             "data-tui-id": node.id,
+            // its cells (x, y, width, height), for tests to compare with what's drawn there
+            "data-tui-cells": node.rect
+                ? `${node.rect.x},${node.rect.y},${node.rect.width},${node.rect.height}`
+                : undefined,
             style,
-            "aria-label": node.name,
+            "aria-label": leaf ? undefined : node.name,
+            "data-tui-focus-drawn": node.focusDrawn || undefined,
             "aria-keyshortcuts": node.keyshortcuts,
             "aria-disabled": node.disabled || undefined,
             "aria-expanded": node.expanded,
             "aria-selected": node.selected,
             "aria-pressed": node.pressed,
-            tabIndex: node.focusable ? 0 : node.target ? -1 : undefined,
+            "aria-checked": node.checked,
+            "aria-haspopup": node.hasPopup as "menu" | undefined,
+            "aria-controls": node.controls,
+            "aria-labelledby": node.labelledBy,
+            "aria-orientation": node.orientation,
+            tabIndex:
+                node.focusable && node.id === focus
+                    ? 0
+                    : node.focusable || node.target
+                      ? -1
+                      : undefined,
             onClick: node.target ? () => onActivate(node.id) : undefined,
         };
         if (node.role === "none") return <Fragment key={node.id}>{children}</Fragment>;
         if (node.role === "button") {
-            // (named by its text, which is the real text)
             return (
-                <button key={node.id} type="button" {...common} aria-label={undefined}>
+                <button key={node.id} type="button" {...common}>
                     {node.name}
                 </button>
             );
         }
         return (
             <div key={node.id} role={node.role} {...common}>
-                {node.text}
+                {leaf ? (node.name ?? node.text) : node.text}
                 {children}
             </div>
         );

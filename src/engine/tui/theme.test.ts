@@ -20,6 +20,9 @@ function problems(theme: Theme): string[] {
         if (ROLE_KINDS[role] === "text" && ratio < 4.5) {
             found.push(`${role}: text at ${ratio.toFixed(2)}:1`);
         }
+        if (ROLE_KINDS[role] === "control" && ratio < 3) {
+            found.push(`${role}: a control at ${ratio.toFixed(2)}:1`);
+        }
     }
     for (const [hotkey, text] of HOTKEY_ROLES) {
         const ratio = contrast(styles[hotkey].fg, styles[text].fg);
