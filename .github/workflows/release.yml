@@ -9,6 +9,8 @@ on:
 
 jobs:
     build:
+        # Only here: a fork's tags are its own, not Teletronix versions
+        if: github.repository == 'redhg/teletronix'
         strategy:
             matrix:
                 os: [macos-latest, windows-latest, ubuntu-24.04]

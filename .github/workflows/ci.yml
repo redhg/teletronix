@@ -67,9 +67,10 @@ jobs:
             - run: xvfb-run --auto-servernum npm run test:desktop
 
     # Publishes the build to GitHub Pages (https://teletronix.net/), once
-    # everything above has passed, on a push to main.
+    # everything above has passed, on a push to main. Only here: a fork has no Pages site of
+    # ours, and one of its own would make its build public, even from a private repository.
     deploy:
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.repository == 'redhg/teletronix' && github.event_name == 'push' && github.ref == 'refs/heads/main'
         needs: [check, browsers]
         runs-on: ubuntu-24.04
         permissions:
