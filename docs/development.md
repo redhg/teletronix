@@ -86,6 +86,12 @@ been reloaded. A responder on a server should keep a transcript of its own and n
 from `lines`. **Its transcript is in the order things arrive**, which can differ from the player's
 screen: a line said during a reply arrives during it, and shows after it.
 
+## A build of one program
+`VITE_START_PROGRAM=<name>` (in an `.env` file, or the environment) makes a build open that
+program at its address alone, in place of the start page: as if the address were
+`?data=<name>`, which it then shows. Any other address is as it was. In `.env.development`, it's
+for the dev server only, and builds and the browser tests keep the start page.
+
 ## Layout
 - `src/engine/`: framework-free TypeScript (schema, state machine, navigation, timing, text
   reveals). It can't import React or use the DOM; Biome and the engine's tsconfig enforce this.

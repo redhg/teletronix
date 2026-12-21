@@ -1,12 +1,16 @@
 import { createRoot } from "react-dom/client";
 import { lastProgram } from "./last-program.ts";
+import { withStartProgram } from "./start-program.ts";
 import { exposeVersion } from "./version.ts";
 
 // `?edit` opens the program editor, `&gm` a GM's control panel for a program played in
 // another window, `?version` which build this is; `?data=<name>` plays a program, and an
-// address without one is the start page.
+// address without one is the start page (or the build's start program, see start-program.ts).
 // Each loads only its own code and styles.
-const search = lastProgram(location.search);
+const search = withStartProgram(
+    lastProgram(location.search),
+    import.meta.env.VITE_START_PROGRAM,
+);
 if (search !== location.search) history.replaceState(null, "", search);
 const params = new URLSearchParams(search);
 const root = createRoot(document.getElementById("root") as HTMLElement);
