@@ -7,10 +7,7 @@ import { exposeVersion } from "./version.ts";
 // another window, `?version` which build this is; `?data=<name>` plays a program, and an
 // address without one is the start page (or the build's start program, see start-program.ts).
 // Each loads only its own code and styles.
-const search = withStartProgram(
-    lastProgram(location.search),
-    import.meta.env.VITE_START_PROGRAM,
-);
+const search = withStartProgram(lastProgram(location.search), import.meta.env.VITE_START_PROGRAM);
 if (search !== location.search) history.replaceState(null, "", search);
 const params = new URLSearchParams(search);
 const root = createRoot(document.getElementById("root") as HTMLElement);
