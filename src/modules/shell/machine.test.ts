@@ -216,10 +216,10 @@ describe("a forgiving shell", () => {
 
     it("lists every command it knows, and completes them", () => {
         expect(run("help", [], dos).output).toEqual([
-            "COMMANDS: HELP  DIR  CD  TYPE  CLS  ls  cat  pwd  clear  EXIT  status  destruct",
+            "COMMANDS: HELP  DIR  CD  TYPE  CLS  LS  CAT  PWD  CLEAR  EXIT  status  destruct",
         ]);
-        expect(complete(shell(dos), "pw", [])).toBe("pwd ");
-        expect(complete(shell(unix), "TY", [])).toBe("TYPE ");
+        expect(complete(shell(dos), "pw", [])).toBe("PWD ");
+        expect(complete(shell(unix), "TY", [])).toBe("type ");
     });
 
     it("is off by default: each style knows only its own", () => {

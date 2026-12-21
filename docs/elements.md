@@ -545,8 +545,8 @@ something with a password (or through a folder with one) asks for it first, with
   `user@teletronix:/logs$ ` prompt; `"dos"` knows `HELP`, `DIR`, `CD`, `TYPE` and `CLS`, at
   `C:\LOGS>`, and runs `MOTHER.EXE` as `MOTHER`. Names and paths ignore case.
 - `"forgiving": true` also understands the other style's commands, answering in its own: `ls`
-  in a DOS shell lists the folder as `DIR` does, and `pwd` says `C:\LOGS`. It ignores switches
-  too (`DIR /W`, `ls -la`), for players who type them out of habit.
+  in a DOS shell lists the folder as `DIR` does, `pwd` says `C:\LOGS`, and `HELP` lists them in
+  capitals. It ignores switches too (`DIR /W`, `ls -la`), for players who type them out of habit.
 - `commands` are your own (first, before the built-in ones): each prints its `output` (which
   can show variables) and/or runs its `action`, and can have an `if`. `exit` makes `exit` a
   command, with that action.

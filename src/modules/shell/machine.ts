@@ -59,13 +59,22 @@ const BUILT_INS = {
     dos: ["HELP", "DIR", "CD", "TYPE", "CLS"],
 };
 
-/** The built-in commands a shell knows: its style's, and if it's forgiving, the other's too. */
+/**
+ * The built-in commands a shell knows: its style's, and if it's forgiving, the other's too,
+ * written as its own are (LS in a dos shell, dir in a unix one).
+ */
 function builtIns(shell: ShellElement): string[] {
     const own = BUILT_INS[shell.style];
     if (!shell.forgiving) return own;
-    const other = BUILT_INS[shell.style === "dos" ? "unix" : "dos"];
+    const dos = shell.style === "dos";
+    const other = BUILT_INS[dos ? "unix" : "dos"];
     const known = new Set(own.map((name) => name.toLowerCase()));
-    return [...own, ...other.filter((name) => !known.has(name.toLowerCase()))];
+    return [
+        ...own,
+        ...other
+            .filter((name) => !known.has(name.toLowerCase()))
+            .map((name) => (dos ? name.toUpperCase() : name.toLowerCase())),
+    ];
 }
 
 /** What's in a folder (that's there now), in order. */
