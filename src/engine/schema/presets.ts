@@ -806,6 +806,14 @@ export const ShellPresetSchema = z
             description:
                 'How it looks and which commands it knows: "unix" or "dos" (default: "unix")',
         }),
+        forgiving: z
+            .boolean()
+            .optional()
+            .meta({
+                description:
+                    "Whether it also understands the other style's commands, and ignores switches " +
+                    "it doesn't have (default: false)",
+            }),
         files: ShellFolderSchema.optional().meta({
             description: "The files and folders, from the top folder down",
         }),

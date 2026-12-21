@@ -59,6 +59,15 @@ const BUILT_INS = {
     dos: ["HELP", "DIR", "CD", "TYPE", "CLS"],
 };
 
+/** The built-in commands a shell knows: its style's, and if it's forgiving, the other's too. */
+function builtIns(shell: ShellElement): string[] {
+    const own = BUILT_INS[shell.style];
+    if (!shell.forgiving) return own;
+    const other = BUILT_INS[shell.style === "dos" ? "unix" : "dos"];
+    const known = new Set(own.map((name) => name.toLowerCase()));
+    return [...own, ...other.filter((name) => !known.has(name.toLowerCase()))];
+}
+
 /** What's in a folder (that's there now), in order. */
 function entries(folder: ShellFolder, holds: Holds): [string, ShellNode][] {
     return Object.entries(folder)
@@ -225,24 +234,33 @@ export function runCommand(
         .split(/\s+/);
     const word = first.toLowerCase();
     const arg = rest.join(" ");
+    // what a listing or a file is of: a forgiving shell ignores switches (DIR /W, ls -la)
+    const switches = dos ? /^(\/[a-z?]|-[a-z]+)$/i : /^-[a-z]+$/i;
+    const named = shell.forgiving ? rest.filter((part) => !switches.test(part)).join(" ") : arg;
+    const knows = (name: string) => builtIns(shell).some((known) => known.toLowerCase() === name);
     const fail = (message: string): ShellResult => ({ output: [message], cwd, error: true });
 
     switch (word) {
         case "help":
         case "?": {
-            const builtIns = BUILT_INS[shell.style];
             const own = (shell.commands ?? [])
                 .filter((command) => !command.if || holds(command.if))
                 .map((command) => [command.command].flat()[0] ?? "");
-            const all = [...builtIns, ...(shell.exit ? [dos ? "EXIT" : "exit"] : []), ...own];
+            const all = [
+                ...builtIns(shell),
+                ...(shell.exit ? [dos ? "EXIT" : "exit"] : []),
+                ...own,
+            ];
             return { output: [`${dos ? "COMMANDS" : "commands"}: ${all.join("  ")}`], cwd };
         }
         case "ls":
         case "dir": {
-            if (dos !== (word === "dir")) break;
-            const path = arg ? resolve(shell, cwd, arg, holds) : cwd;
+            if (!knows(word)) break;
+            const path = named ? resolve(shell, cwd, named, holds) : cwd;
             if (!path || at(shell, path, holds)?.kind !== "folder") {
-                return fail(dos ? "File not found" : `ls: ${arg}: No such file or directory`);
+                return fail(
+                    dos ? "File not found" : `${word}: ${named}: No such file or directory`,
+                );
             }
             return ask(path) ?? { output: listing(shell, path, holds), cwd };
         }
@@ -260,16 +278,19 @@ export function runCommand(
         }
         case "cat":
         case "type": {
-            if (dos !== (word === "type")) break;
-            if (!arg) return fail(dos ? "Required parameter missing" : "cat: missing file operand");
-            const path = resolve(shell, cwd, arg, holds);
+            if (!knows(word)) break;
+            if (!named)
+                return fail(dos ? "Required parameter missing" : `${word}: missing file operand`);
+            const path = resolve(shell, cwd, named, holds);
             const node = path && at(shell, path, holds);
             if (!node)
-                return fail(dos ? "File not found" : `cat: ${arg}: No such file or directory`);
+                return fail(
+                    dos ? "File not found" : `${word}: ${named}: No such file or directory`,
+                );
             const needs = ask(path);
             if (needs) return needs;
             if (node.kind === "folder") {
-                return fail(dos ? "Access denied" : `cat: ${arg}: Is a directory`);
+                return fail(dos ? "Access denied" : `${word}: ${named}: Is a directory`);
             }
             if (node.kind === "program") {
                 return {
@@ -282,11 +303,11 @@ export function runCommand(
             return { output: node.text, cwd };
         }
         case "pwd":
-            if (dos) break;
-            return { output: [showPath(shell, cwd)], cwd };
+            if (!knows(word)) break;
+            return { output: [dos ? `C:${showPath(shell, cwd)}` : showPath(shell, cwd)], cwd };
         case "clear":
         case "cls":
-            if (dos !== (word === "cls")) break;
+            if (!knows(word)) break;
             return { output: [], cwd, clear: true };
         case "exit":
             if (!shell.exit) break;
@@ -330,7 +351,7 @@ export function complete(
     const commands =
         before.trim() === ""
             ? [
-                  ...BUILT_INS[shell.style],
+                  ...builtIns(shell),
                   ...(shell.commands ?? []).flatMap((command) => [command.command].flat()),
               ]
             : [];

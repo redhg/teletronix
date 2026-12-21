@@ -106,6 +106,15 @@ export const ShellSchema = z
                     'How it looks and which commands it knows: "unix" (ls, cat, cd, pwd, clear) or ' +
                     '"dos" (DIR, TYPE, CD, CLS) (default: "unix")',
             }),
+        forgiving: z
+            .boolean()
+            .default(false)
+            .meta({
+                description:
+                    "Whether it also understands the other style's commands (ls in a dos shell, DIR " +
+                    "in a unix one), answering in its own style, and ignores switches it doesn't " +
+                    "have, such as DIR /W or ls -l (default: false)",
+            }),
         files: ShellFolderSchema.optional().meta({
             description: "The files and folders, from the top folder down",
         }),

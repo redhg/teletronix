@@ -180,3 +180,54 @@ describe("passwords", () => {
         expect(run("launch", ["/launch"]).action).toEqual([{ screen: "mother" }]);
     });
 });
+
+describe("a forgiving shell", () => {
+    const dos = { style: "dos", forgiving: true };
+    const unix = { forgiving: true };
+
+    it("understands the other style's commands, answering in its own", () => {
+        expect(run("ls", [], dos).output[0]).toBe(" Directory of C:\\");
+        expect(run("cat readme.txt", [], dos).output).toEqual(["Welcome aboard."]);
+        expect(run("pwd", ["logs"], dos).output).toEqual(["C:\\LOGS"]);
+        expect(run("clear", [], dos).clear).toBe(true);
+        expect(run("dir", [], unix).output).toEqual(["readme.txt  logs/  mother.exe"]);
+        expect(run("type readme.txt", [], unix).output).toEqual(["Welcome aboard."]);
+        expect(run("cls", [], unix).clear).toBe(true);
+    });
+
+    it("says what's wrong in its own style", () => {
+        expect(run("cat nothing.txt", [], dos)).toMatchObject({
+            output: ["File not found"],
+            error: true,
+        });
+        expect(run("type nothing.txt", [], unix).output).toEqual([
+            "type: nothing.txt: No such file or directory",
+        ]);
+    });
+
+    it("ignores switches", () => {
+        const listing = run("dir", [], dos).output;
+        expect(run("DIR /W", [], dos).output).toEqual(listing);
+        expect(run("dir /p logs", [], dos).output[0]).toBe(" Directory of C:\\LOGS");
+        expect(run("ls -la", [], dos).output).toEqual(listing);
+        expect(run("ls -l logs", [], unix).output).toEqual(["0603.log  old/"]);
+        expect(run("cat -n readme.txt", [], unix).output).toEqual(["Welcome aboard."]);
+    });
+
+    it("lists every command it knows, and completes them", () => {
+        expect(run("help", [], dos).output).toEqual([
+            "COMMANDS: HELP  DIR  CD  TYPE  CLS  ls  cat  pwd  clear  EXIT  status  destruct",
+        ]);
+        expect(complete(shell(dos), "pw", [])).toBe("pwd ");
+        expect(complete(shell(unix), "TY", [])).toBe("TYPE ");
+    });
+
+    it("is off by default: each style knows only its own", () => {
+        expect(run("ls", [], { style: "dos" })).toMatchObject({
+            output: ["Bad command or file name"],
+            error: true,
+        });
+        expect(run("dir").output).toEqual(["dir: command not found"]);
+        expect(run("DIR /W", [], { style: "dos" }).output).toEqual(["File not found"]);
+    });
+});

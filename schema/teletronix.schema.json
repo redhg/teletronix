@@ -4163,6 +4163,10 @@
                                             "dos"
                                         ]
                                     },
+                                    "forgiving": {
+                                        "description": "Whether it also understands the other style's commands, and ignores switches it doesn't have (default: false)",
+                                        "type": "boolean"
+                                    },
                                     "files": {
                                         "description": "The files and folders, from the top folder down",
                                         "$ref": "#/$defs/ShellFolder"
@@ -10906,6 +10910,11 @@
                                         "unix",
                                         "dos"
                                     ]
+                                },
+                                "forgiving": {
+                                    "default": false,
+                                    "description": "Whether it also understands the other style's commands (ls in a dos shell, DIR in a unix one), answering in its own style, and ignores switches it doesn't have, such as DIR /W or ls -l (default: false)",
+                                    "type": "boolean"
                                 },
                                 "files": {
                                     "description": "The files and folders, from the top folder down",

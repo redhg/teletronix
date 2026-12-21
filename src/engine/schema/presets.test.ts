@@ -542,6 +542,7 @@ describe("presets' settings, handed on to their elements", () => {
                 shell: {
                     preset: {
                         type: "shell",
+                        forgiving: true,
                         files: { secret: { file: "X", if: { cleared: true } } },
                         commands: [
                             {
@@ -574,6 +575,7 @@ describe("presets' settings, handed on to their elements", () => {
         });
         const shell = result.program.screens.get("shell")?.content.at(-1);
         expect(shell).toMatchObject({
+            forgiving: true,
             commands: [{ if: { variable: "cleared", equals: false } }],
             files: { secret: { if: { variable: "cleared", equals: true } } },
         });

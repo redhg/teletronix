@@ -447,6 +447,7 @@ A command line over a little computer of your own, under a start-up banner: file
 | `banner` | string \| string[] \| `false` | `["TELETRONIX OS 2.1","Type HELP for a list of commands."]` | Lines above the command line, or false for none |
 | `next` | id | the program's start screen | The screen "exit" goes to |
 | `style` | `"unix"` \| `"dos"` | `"unix"` | How it looks and which commands it knows: "unix" or "dos" |
+| `forgiving` | boolean | `false` | Whether it also understands the other style's commands, and ignores switches it doesn't have |
 | `files` | [Shell folder](#shell-folder) |  | The files and folders, from the top folder down |
 | `commands` | [Shell command](#shell-command)[] |  | Commands of your own, besides the built-in ones |
 | `prompt` | string |  | The prompt, where {cwd} is the folder it's in |
@@ -898,6 +899,7 @@ A command line over a little computer of your own: files and folders to list, re
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `style` | `"unix"` \| `"dos"` | `"unix"` | How it looks and which commands it knows: "unix" (ls, cat, cd, pwd, clear) or "dos" (DIR, TYPE, CD, CLS) |
+| `forgiving` | boolean | `false` | Whether it also understands the other style's commands (ls in a dos shell, DIR in a unix one), answering in its own style, and ignores switches it doesn't have, such as DIR /W or ls -l |
 | `files` | [Shell folder](#shell-folder) |  | The files and folders, from the top folder down |
 | `commands` | [Shell command](#shell-command)[] |  | Commands of your own, besides the built-in ones |
 | `prompt` | string | "user@teletronix:{cwd}$ " for unix, "C:{cwd}>" for dos | The prompt, where {cwd} is the folder it's in |
